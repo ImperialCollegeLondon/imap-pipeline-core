@@ -274,7 +274,7 @@ class TestCreateOffsetsFileValidation:
 
         assert result == expected_path
         mock_offsets.prepare_for_offsets_write.assert_called_once_with(
-            science, expected_path, version=1, calibration_dependencies=[]
+            science, expected_path, version=1, calibration_dependencies=set()
         )
         mock_offsets.write_to_file.assert_called_once_with(expected_path)
 
@@ -308,11 +308,11 @@ class TestCreateOffsetsFileValidation:
             science,
             expected_path,
             version=1,
-            calibration_dependencies=[
+            calibration_dependencies={
                 "software v1",
                 "config.json",
                 "offsets_v001.csv",
-            ],
+            },
         )
 
     def test_raises_calibration_validity_error_when_offsets_not_compatible(

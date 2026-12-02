@@ -52,7 +52,7 @@ class CalibrationApplicator:
         science_epochs = science._contents[CONSTANTS.CSV_VARS.EPOCH]
 
         offsets = CalibrationLayer.from_file(layers[0], load_contents=True)
-        calibration_dependencies = dict.fromkeys(offsets.metadata.dependencies)
+        calibration_dependencies = set(offsets.metadata.dependencies)
         if offsets.value_type == ValueType.BOUNDARY_CHANGES_ONLY:
             offsets = self._expand_boundary_changes_to_every_epoch(
                 offsets, science_epochs
@@ -67,7 +67,7 @@ class CalibrationApplicator:
 
         for layer_file in layers[1:]:
             layer = CalibrationLayer.from_file(layer_file, load_contents=True)
-            calibration_dependencies.update(dict.fromkeys(layer.metadata.dependencies))
+            calibration_dependencies.update(layer.metadata.dependencies)
             if layer.value_type == ValueType.BOUNDARY_CHANGES_ONLY:
                 layer = self._expand_boundary_changes_to_every_epoch(
                     layer, science_epochs
@@ -82,7 +82,7 @@ class CalibrationApplicator:
             science,
             outputCalibrationFile,
             version=1,
-            calibration_dependencies=set(calibration_dependencies),
+            calibration_dependencies=calibration_dependencies,
         )
 
         cal_filepath = offsets.write_to_file(outputCalibrationFile)

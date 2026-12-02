@@ -324,7 +324,7 @@ class CalibrationLayer(Layer):
         )
         if self.metadata.calibration_dependencies:
             offsets_dataset.attrs[CONSTANTS.CDF_ATTRS.CALIBRATION_DEPENDENCIES] = (
-                deepcopy(self.metadata.calibration_dependencies)
+                sorted(self.metadata.calibration_dependencies)
             )
         offsets_dataset.attrs[CONSTANTS.CDF_ATTRS.GROUND_SOFTWARE_VERSION_MAG] = (
             f"MAG imap-pipeline v{get_version()}"
@@ -339,7 +339,7 @@ class CalibrationLayer(Layer):
         science: ScienceLayer,
         output_file: Path,
         version: int = 1,
-        calibration_dependencies: list[str] | None = None,
+        calibration_dependencies: set[str] | None = None,
     ) -> None:
         """Make this layer (the sum of all applied layers) the offsets layer
         for science, ready for ``write_to_file(output_file)``.
@@ -364,7 +364,7 @@ class CalibrationLayer(Layer):
 
         self.metadata = CalibrationMetadata(
             dependencies=[science.science_file],
-            calibration_dependencies=list(calibration_dependencies or []),
+            calibration_dependencies=set(calibration_dependencies or ()),
             science=[science.science_file],
             creation_timestamp=np.datetime64("now"),
             content_date=science.metadata.content_date,

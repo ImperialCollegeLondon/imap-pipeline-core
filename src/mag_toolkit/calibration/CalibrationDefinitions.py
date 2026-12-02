@@ -190,7 +190,7 @@ class CalibrationMetadata(ArbitraryTypesAllowedBaseModel):
     dependencies: list[str] = []
     # Dependencies of the layers summed into an offsets file, written to the
     # offsets CDF as the Calibration_Dependencies global attribute.
-    calibration_dependencies: list[str] = Field(default=[], exclude=True)
+    calibration_dependencies: set[str] = Field(default_factory=set, exclude=True)
     science: list[str]
     content_date: Annotated[
         np.datetime64 | None,

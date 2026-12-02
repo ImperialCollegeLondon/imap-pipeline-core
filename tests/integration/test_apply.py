@@ -642,7 +642,9 @@ def test_apply_records_layer_dependencies_in_offsets_file(
         / "science-ancillary/l2-offsets/2026/01/imap_mag_l2-norm-offsets_20260116_20260116_v001.cdf"
     )
     attrs = cdflib.CDF(str(offsets_file)).globalattsget()
-    assert attrs["Calibration_Dependencies"] == layer_json["metadata"]["dependencies"]
+    assert attrs["Calibration_Dependencies"] == sorted(
+        layer_json["metadata"]["dependencies"]
+    )
 
 
 def test_apply_l2_parents_name_the_offsets_version_assigned_by_the_datastore(

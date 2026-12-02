@@ -451,10 +451,10 @@ class TestCalibrationLayerFromCdf:
 
     def test_write_to_cdf_records_calibration_dependencies(self, tmp_path):
         layer = _make_layer_with_contents()
-        layer.metadata.calibration_dependencies = [
-            "config.json",
+        layer.metadata.calibration_dependencies = {
             "offsets_v001.csv",
-        ]
+            "config.json",
+        }
         cdf_file = tmp_path / "layer.cdf"
         layer._write_to_cdf(cdf_file)
 
@@ -596,7 +596,7 @@ class TestCalibrationLayerPrepareForOffsetsWrite:
             science,
             Path("imap_mag_l2-norm-offsets_20250601_v001.cdf"),
             version=2,
-            calibration_dependencies=["config.json", "offsets_v001.csv"],
+            calibration_dependencies={"config.json", "offsets_v001.csv"},
         )
 
         assert layer.id == "imap_mag_l2-norm-offsets_20250601_v001"
@@ -606,10 +606,10 @@ class TestCalibrationLayerPrepareForOffsetsWrite:
         assert layer.value_type == ValueType.VECTOR
         assert "sci.csv" in layer.metadata.dependencies
         assert layer.metadata.science == ["sci.csv"]
-        assert layer.metadata.calibration_dependencies == [
+        assert layer.metadata.calibration_dependencies == {
             "config.json",
             "offsets_v001.csv",
-        ]
+        }
         assert layer.validity.start == np.datetime64("2025-06-01")
         assert layer.sensor == Sensor.MAGO
         assert layer.mission == Mission.IMAP
