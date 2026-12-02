@@ -466,9 +466,8 @@ def _apply_for_date(
             l2_handler.version_major = app_settings.version_major
         outputManager.add_file(L2_file, l2_handler)
 
-    offset_files = [offset_file]
-    if versioned_offset_file != offset_file:
-        offset_files.append(versioned_offset_file)
+    offset_files_cleanup_set = {offset_file}
+    offset_files_cleanup_set.add(versioned_offset_file)
 
     cleanup_workfolder_after_apply(
         app_settings,
@@ -476,7 +475,7 @@ def _apply_for_date(
         workLayers,
         workRotationFile,
         L2_files,
-        offset_files,
+        offset_files_cleanup_set,
     )
 
     logger.info(f"Apply complete for date {date}. Temporary files cleaned up.")
