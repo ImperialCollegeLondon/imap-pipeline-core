@@ -3,6 +3,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Self
 
 from imap_mag.io.file.StandardSPDFPathHandler import StandardSPDFPathHandler
 from imap_mag.util import MAGSensor, ScienceMode
@@ -76,7 +77,7 @@ class SciencePathHandler(StandardSPDFPathHandler):
     @classmethod
     def from_filename(
         cls, filename: str | Path, version_is_locked: bool = False
-    ) -> "SciencePathHandler | None":
+    ) -> Self | None:
         match = re.match(
             r"imap_mag_(?P<level>l\d[a-zA-Z]?(?:-pre)?)_(?P<descr>(?:norm|burst)[^_]*)_(?P<date>\d{8})_v(?P<major_or_minor>\d+)(?:\.(?P<minor>\d+))?\.?(?P<ext>[A-Za-z][A-Za-z0-9]*)?$",
             Path(filename).name,
