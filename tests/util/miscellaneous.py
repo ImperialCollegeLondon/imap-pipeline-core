@@ -167,11 +167,64 @@ def write_calibration_layer_pair(
 
 
 def open_cdf(cdf_path: Path, readonly: bool = True):
-    from spacepy import (
-        pycdf,  # has race condition when imported in multiple threads, so import locally within function. See https://github.com/spacepy/spacepy/issues/835
-    )
+    """Open a CDF with a small read-only mapping-compatible interface."""
+    import cdflib
 
-    return pycdf.CDF(str(cdf_path), readonly=readonly)
+    class CDFVariable:
+        def __init__(self, cdf, name: str):
+            self._cdf = cdf
+            self._name = name
+            var_info = cdf.varinq(name)
+            self._is_epoch = var_info.Data_Type in {31, 32, 33}
+
+        def __getitem__(self, key):
+            data = self._cdf.varget(self._name)
+            if self._is_epoch:
+                data = cdflib.cdfepoch.to_datetime(data)
+            return data if key is Ellipsis else data[key]
+
+    class CDFAttributes(dict):
+        def __missing__(self, name: str):
+            return []
+
+    class CDF:
+        def __init__(self, path: Path):
+            self._cdf = cdflib.CDF(str(path))
+            info = self._cdf.cdf_info()
+            self._variable_names = set(info.rVariables + info.zVariables)
+            global_attrs = self._cdf.globalattsget()
+            self.attrs = CDFAttributes(
+                {
+                    name: value if isinstance(value, list) else [value]
+                    for name, value in global_attrs.items()
+                }
+            )
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return None
+
+        def __contains__(self, name: str) -> bool:
+            return name in self._variable_names
+
+        def __iter__(self):
+            return iter(sorted(self._variable_names))
+
+        def __getitem__(self, name: str) -> CDFVariable:
+            if name not in self:
+                raise KeyError(name)
+            return CDFVariable(self._cdf, name)
+
+        def cdf_info(self):
+            return self._cdf.cdf_info()
+
+        def varget(self, name: str):
+            return self._cdf.varget(name)
+
+    del readonly
+    return CDF(cdf_path)
 
 
 def make_fake_matlab_calibration_repo(folder: Path, version: str | None = None) -> Path:

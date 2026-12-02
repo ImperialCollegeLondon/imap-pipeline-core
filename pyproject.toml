@@ -30,7 +30,6 @@ dependencies = [
     "psycopg[binary]>=3.3.9",
     "prefect[shell] (==3.9.0)",
     "prefect-docker>=0.8.0",
-    "spacepy>=0.7.0",
     "pydantic-settings>=2.16.3",
     "ccsdspy>=2.1.0",
     "crump>=0.7.1,<0.8.0",

@@ -93,6 +93,35 @@ def _convert_global_attrs(attrs: dict) -> dict:
     return result
 
 
+def overwrite_cdf_variable(input_file: Path, variable: str, data) -> None:
+    """Rewrite one variable in a CDF while preserving its other data and metadata."""
+    src = cdflib.CDF(str(input_file))
+    info = src.cdf_info()
+
+    cdf_spec = {
+        "Majority": info.Majority,
+        "Encoding": info.Encoding,
+        "Checksum": info.Checksum,
+        "Compressed": info.Compressed,
+    }
+
+    temp_file = input_file.with_name(f".{input_file.stem}.rewrite.tmp.cdf")
+    temp_base = str(temp_file)
+    if temp_base.lower().endswith(".cdf"):
+        temp_base = temp_base[:-4]
+
+    with cdflib.cdfwrite.CDF(temp_base, cdf_spec=cdf_spec, delete=True) as dst:
+        dst.write_globalattrs(_convert_global_attrs(src.globalattsget()))
+        for var_name in info.rVariables + info.zVariables:
+            current_info = src.varinq(var_name)
+            spec = _build_var_spec(current_info)
+            attrs = _convert_var_attrs(src.varattsget(var_name))
+            var_data = data if var_name == variable else src.varget(var_name)
+            dst.write_var(spec, var_attrs=attrs, var_data=var_data)
+
+    temp_file.replace(input_file)
+
+
 @app.command()
 def set_date(
     input_file: Path = typer.Argument(..., help="Path to the source CDF file"),
