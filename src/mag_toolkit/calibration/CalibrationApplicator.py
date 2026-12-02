@@ -82,7 +82,7 @@ class CalibrationApplicator:
             science,
             outputCalibrationFile,
             version=1,
-            calibration_dependencies=list(calibration_dependencies),
+            calibration_dependencies=set(calibration_dependencies),
         )
 
         cal_filepath = offsets.write_to_file(outputCalibrationFile)
