@@ -1618,7 +1618,11 @@ class TestDBIndexedDatastoreFileManagerUnit:
     def test_delete_file_marks_file_as_deleted_and_removes_from_filesystem(
         self, tmp_path
     ):
-        manager, mock_db, _ = self._make_manager(tmp_path)
+        manager, mock_db, mock_settings = self._make_manager(tmp_path)
+        mock_settings.disk_usage_threshold = 1.0
+        manager._DBIndexedDatastoreFileManager__file_manager = DatastoreFileManager(
+            mock_settings
+        )
 
         source_file = tmp_path / "test_file.csv"
         source_file.write_text("content")
@@ -1757,7 +1761,8 @@ def test_DBIndexedDatastoreFileManager_override_conflict_soft_deleted_on_store_n
 
     # Verify.
     assert conflict.deletion_date is not None
-    assert mock_database.upsert_file.call_args_list[0] == mock.call(conflict)
+    mock_datastore_manager.delete_file.assert_called_once_with(conflict)
+    mock_database.save.assert_called_once_with(conflict)
 
 
 def test_DBIndexedDatastoreFileManager_user_version_override_soft_deletes_same_minor_version_at_other_major(
@@ -1804,4 +1809,5 @@ def test_DBIndexedDatastoreFileManager_user_version_override_soft_deletes_same_m
     assert path_handler.version_major == 2
     assert path_handler.version == 5
     assert conflict.deletion_date is not None
-    assert mock_database.upsert_file.call_args_list[0] == mock.call(conflict)
+    mock_datastore_manager.delete_file.assert_called_once_with(conflict)
+    mock_database.save.assert_called_once_with(conflict)

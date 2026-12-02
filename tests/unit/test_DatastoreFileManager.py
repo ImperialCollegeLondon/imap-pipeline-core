@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
+from imap_db.model import File
 from imap_mag.io import DatastoreFileAction, DatastoreFileManager
 from imap_mag.io.file import (
     CalibrationLayerPathHandler,
@@ -646,3 +647,32 @@ def test_assign_version_reuses_version_of_identical_file(temp_folder_path):
 
     # Verify.
     assert handler.version == 1
+
+
+def test_delete_file_removes_file_from_datastore(temp_folder_path):
+    # Set up.
+    manager = _manager(temp_folder_path)
+    existing_file = create_test_file(
+        temp_folder_path / "hk/mag/l1/pwr/2025/05/imap_mag_l1_pwr_20250502_v001.txt",
+        "content",
+    )
+    file = File(
+        name=existing_file.name,
+        path="hk/mag/l1/pwr/2025/05/imap_mag_l1_pwr_20250502_v001.txt",
+    )
+
+    # Exercise.
+    manager.delete_file(file)
+
+    # Verify.
+    assert not existing_file.exists()
+    assert file.deletion_date is None
+
+
+def test_delete_file_does_not_error_when_file_is_missing(temp_folder_path):
+    # Set up.
+    manager = _manager(temp_folder_path)
+    file = File(name="missing.txt", path="hk/mag/l1/pwr/2025/05/missing.txt")
+
+    # Exercise and verify.
+    manager.delete_file(file)

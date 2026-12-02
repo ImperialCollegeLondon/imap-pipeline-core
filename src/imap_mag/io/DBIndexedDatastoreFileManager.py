@@ -231,32 +231,16 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
 
     def delete_file(self, file: File) -> None:
         """
-        Delete a file and mark it as deleted in the database.
+        Delete a file from the datastore and mark it as deleted in the database.
 
         Args:
             file: File to delete
-            datastore: Path to datastore root
-            db: Database instance
-            deletion_date: Timestamp to record as deletion date
         """
-        file_path = file.get_full_path(self.__settings)
+        self.__file_manager.delete_file(file)
 
-        # Delete from filesystem if it exists
-        if file_path.exists():
-            logger.debug(f"Deleting file {file_path} from filesystem.")
-            file_path.unlink()
-        else:
-            logger.warning(
-                f"File {file_path} does not exist on filesystem. It may have already been deleted."
-            )
-
-        if file_path.exists():
-            logger.error(f"Failed to delete file {file_path} from filesystem.")
-            raise FileExistsError(f"Failed to delete file {file_path} from filesystem.")
-        else:
-            file.set_deleted()
-            self.__database.save(file)
-            logger.debug(f"Deleted file {file_path} from filesystem and DB")
+        file.set_deleted()
+        self.__database.save(file)
+        logger.debug(f"Deleted file {file.path} from datastore and DB")
 
     def __create_file_record(self, file: Path, path_handler: IFilePathHandler) -> File:
         """Create a File database record from a file and its path handler."""
@@ -336,15 +320,11 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
             )
         ]
         for conflict in conflicting:
-            conflict_path = conflict.get_full_path(self.__settings)
             logger.warning(
-                f"Version override: soft-deleting conflicting DB record for "
-                f"{conflict.path} (same minor version {forced_minor})."
+                f"Version override: deleting conflicting file {conflict.path} "
+                f"(same minor version {forced_minor})."
             )
-            conflict.set_deleted()
-            self.__database.upsert_file(conflict)
-            if conflict_path.exists():
-                conflict_path.unlink()
+            self.delete_file(conflict)
 
     def __get_next_available_version(
         self,
