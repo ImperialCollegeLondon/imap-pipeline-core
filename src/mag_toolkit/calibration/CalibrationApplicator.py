@@ -136,6 +136,7 @@ class CalibrationApplicator:
     ) -> list[Path]:
         """Apply offsets_file (and rotation) to dataFile to create L2 files."""
         # Local imports avoid a circular import with imap_mag.io.file.
+        # Indicative of poor design - consider breaking this with a refactor into better scoped objects
         from imap_mag.io.file import AncillaryPathHandler, SciencePathHandler
 
         if not outputScienceFolder.exists():
