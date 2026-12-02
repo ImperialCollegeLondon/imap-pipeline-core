@@ -171,13 +171,10 @@ class TestGetL2Frames:
 
 
 class TestApplyValidation:
-    def test_raises_when_no_layers_and_no_rotation(self, tmp_path):
-        with pytest.raises(
-            ValueError, match="No calibration layers or rotation file provided"
-        ):
+    def test_raises_when_no_layers(self, tmp_path):
+        with pytest.raises(ValueError, match="No calibration layers provided"):
             _make_applicator().create_offsets(
                 layer_files=[],
-                rotation=None,
                 dataFile=tmp_path / "science.cdf",
                 outputOffsetsFile=tmp_path / "offsets.cdf",
             )
@@ -199,7 +196,6 @@ class TestApplyValidation:
         ):
             _make_applicator().create_offsets(
                 layer_files=[tmp_path / "layer.json"],
-                rotation=None,
                 dataFile=tmp_path / "missing_science.cdf",
                 outputOffsetsFile=tmp_path / "offsets.cdf",
             )
@@ -214,7 +210,6 @@ class TestApplyValidation:
         ):
             _make_applicator().create_offsets(
                 layer_files=[tmp_path / "layer.json"],
-                rotation=None,
                 dataFile=unparseable,
                 outputOffsetsFile=tmp_path / "offsets.cdf",
             )
@@ -231,7 +226,6 @@ class TestApplyValidation:
         ):
             _make_applicator().create_offsets(
                 layer_files=[tmp_path / "layer.json"],
-                rotation=None,
                 dataFile=science_file,
                 outputOffsetsFile=existing_offsets,
             )

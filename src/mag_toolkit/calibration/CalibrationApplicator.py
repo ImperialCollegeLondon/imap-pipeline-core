@@ -92,13 +92,15 @@ class CalibrationApplicator:
     def create_offsets(
         self,
         layer_files: list[Path],
-        rotation: Path | None,
         dataFile: Path,
         outputOffsetsFile: Path,
     ) -> Path:
         """Sum the calibration layers into an offsets file for dataFile."""
-        if len(layer_files) < 1 and rotation is None:
-            raise ValueError("No calibration layers or rotation file provided")
+        if not layer_files:
+            raise ValueError(
+                "No calibration layers provided; for rotation-only application "
+                "pass a zero offset layer."
+            )
 
         dataFile, _ = self._resolve_science_file(dataFile)
 

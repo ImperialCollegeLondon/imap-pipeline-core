@@ -420,7 +420,6 @@ def _apply_for_date(
 
     offset_file = applier.create_offsets(
         layer_files=workLayers,
-        rotation=workRotationFile,
         dataFile=workScienceFile,
         outputOffsetsFile=offset_file_path,
     )
