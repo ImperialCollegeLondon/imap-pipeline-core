@@ -4,9 +4,11 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
+import pytest
 import xarray as xr
 from cdflib.xarray import xarray_to_cdf
 
+from imap_mag.io import FilePathHandlerSelector
 from imap_mag.io.file.L2PrePathHandler import L2PrePathHandler
 from imap_mag.io.file.SciencePathHandler import SciencePathHandler
 from tests.util.miscellaneous import open_cdf
@@ -90,12 +92,12 @@ class TestPrepareForVersion:
 
     def test_science_path_handler_never_changes_the_file(self, tmp_path):
         # Only L2PrePathHandler stamps versions: other science files, such as
-        # those from the SDC, are stored as they are, even at level l2-pre.
+        # those from the SDC, are stored as they are.
         source = _write_science_cdf(
-            tmp_path, "imap_mag_l2-pre_norm-srf_20260116_v001.0001.cdf"
+            tmp_path, "imap_mag_l2_norm-srf_20260116_v001.0001.cdf"
         )
         handler = SciencePathHandler(
-            level="l2-pre",
+            level="l2",
             descriptor="norm-srf",
             content_date=datetime(2026, 1, 16),
             version=2,
@@ -118,3 +120,38 @@ class TestPrepareForVersion:
         handler.prepare_for_version(source)
 
         assert source.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "imap_mag_l2_norm-srf_20260116_v001.0005.cdf",
+        "imap_mag_l1c_norm-mago_20260116_v001.cdf",
+        "imap_mag_l1b_burst-magi_20260116_v001.0005.cdf",
+    ],
+)
+def test_from_filename_rejects_non_l2_pre_science_files(filename):
+    assert L2PrePathHandler.from_filename(filename) is None
+
+
+def test_selector_picks_l2_pre_handler_only_for_l2_pre_files():
+    l2_pre = FilePathHandlerSelector.find_by_path(
+        Path("imap_mag_l2-pre_norm-srf_20260116_v001.0005.cdf")
+    )
+    l2 = FilePathHandlerSelector.find_by_path(
+        Path("imap_mag_l2_norm-srf_20260116_v001.0005.cdf")
+    )
+
+    assert type(l2_pre) is L2PrePathHandler
+    assert l2_pre.version_major == 1
+    assert l2_pre.version == 5
+    assert type(l2) is SciencePathHandler
+
+
+def test_science_path_handler_rejects_l2_pre_files():
+    assert (
+        SciencePathHandler.from_filename(
+            "imap_mag_l2-pre_norm-srf_20260116_v001.0005.cdf"
+        )
+        is None
+    )

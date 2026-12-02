@@ -18,6 +18,10 @@ class L2PrePathHandler(SciencePathHandler):
     attributes are updated to match when they are stored.
     """
 
+    @classmethod
+    def _handles_level(cls, level: str) -> bool:
+        return level == "l2-pre"
+
     def prepare_for_version(self, source_file: Path) -> Path:
         """Stamp the CDF with the version it is being saved under."""
         from spacepy import pycdf

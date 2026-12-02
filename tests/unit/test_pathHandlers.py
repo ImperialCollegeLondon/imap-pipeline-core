@@ -14,6 +14,7 @@ from imap_mag.io.file import (
     HKBinaryPathHandler,
     HKDecodedPathHandler,
     IALiRTPathHandler,
+    L2PrePathHandler,
     SciencePathHandler,
 )
 from mag_toolkit.calibration import LayerDataFormat
@@ -341,7 +342,7 @@ def test_get_filename_error_on_no_required_parameter(provider):
         ),
         (
             "imap_mag_l2-pre_norm-mago_20251017_v001.cdf",
-            SciencePathHandler(
+            L2PrePathHandler(
                 level="l2-pre",
                 descriptor="norm-mago",
                 content_date=datetime(2025, 10, 17),
@@ -435,7 +436,7 @@ def test_behavior_on_no_suitable_provider_found(capture_cli_logs, throw_error):
             True,
         ),
         (
-            "imap_mag_l2-pre_norm-mago_20250101_v003.cdf",
+            "imap_mag_l2_norm-mago_20250101_v003.cdf",
             1,
             3,
             False,
