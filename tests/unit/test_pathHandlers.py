@@ -600,3 +600,34 @@ def test_calibration_layer_get_filename_without_major_version_produces_legacy_fo
 
     # Exercise and verify.
     assert handler.get_filename() == "imap_mag_noop-layer_20250101_v003.json"
+
+
+@pytest.mark.parametrize(
+    "versioning_mode, allow_overwrite, expected",
+    [
+        (SciencePathHandler.VersionMode.MAX_VERSION_PLUS_ONE, False, False),
+        (SciencePathHandler.VersionMode.MAX_VERSION_PLUS_ONE, True, True),
+        (SciencePathHandler.VersionMode.USER_OVERRIDE, False, True),
+        (SciencePathHandler.VersionMode.USER_OVERRIDE, True, True),
+    ],
+)
+def test_versioned_handler_should_replace_existing_version(
+    versioning_mode, allow_overwrite, expected
+):
+    handler = SciencePathHandler(
+        level="l2-pre",
+        descriptor="norm-srf",
+        content_date=datetime(2026, 1, 16),
+        version=5,
+        extension="cdf",
+        versioning_mode=versioning_mode,
+        allow_overwrite=allow_overwrite,
+    )
+
+    assert handler.should_replace_existing_version() is expected
+
+
+def test_unsequenced_handler_never_replaces_existing_version():
+    handler = IALiRTPathHandler(content_date=datetime(2025, 10, 14))
+
+    assert handler.should_replace_existing_version() is False

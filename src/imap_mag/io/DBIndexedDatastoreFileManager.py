@@ -68,16 +68,9 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
             path_handler,
         )
 
-        if not skip_database_insertion and (
-            (
-                isinstance(path_handler, SequenceablePathHandler)
-                and path_handler.supports_sequencing()
-                and path_handler.allow_overwrite
-            )
-            or (
-                isinstance(path_handler, VersionedPathHandler)
-                and path_handler.is_user_version_override()
-            )
+        if (
+            not skip_database_insertion
+            and path_handler.should_replace_existing_version()
         ):
             self.__remove_versions_conflicting_with_override(path_handler)
 
@@ -316,7 +309,7 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
         return database_files
 
     def __remove_versions_conflicting_with_override(
-        self, path_handler: SequenceablePathHandler
+        self, path_handler: IFilePathHandler
     ) -> None:
         """Resolve any unique-constraint conflict by soft-deleting active DB records
         that share the forced minor version but a different path — those represent
@@ -326,6 +319,7 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
         defined and a match by version+descriptor would have the same path and
         so would not be soft deleted, it would just update the existing file record.
         """
+        assert isinstance(path_handler, SequenceablePathHandler)
         forced_minor = path_handler.get_sequence()
         new_destination = path_handler.get_full_path(self.__settings.data_store)
         conflicting = [

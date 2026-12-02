@@ -30,10 +30,12 @@ class VersionedPathHandler(SequenceablePathHandler):
             == VersionedPathHandler.VersionMode.MAX_VERSION_PLUS_ONE
         )
 
-    def is_user_version_override(self) -> bool:
-        """True when the user has supplied an explicit version that should replace
-        any existing file at that version."""
-        return self.versioning_mode == VersionedPathHandler.VersionMode.USER_OVERRIDE
+    def should_replace_existing_version(self) -> bool:
+        # A user-supplied version replaces any existing file at that version.
+        return (
+            super().should_replace_existing_version()
+            or self.versioning_mode == VersionedPathHandler.VersionMode.USER_OVERRIDE
+        )
 
     def get_sequence(self) -> int:
         return self.version
