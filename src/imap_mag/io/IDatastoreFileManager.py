@@ -57,7 +57,7 @@ class IDatastoreFileManager(abc.ABC):
         """
 
     @abc.abstractmethod
-    def resolve_version(self, original_file: Path, path_handler: T) -> None:
+    def assign_version(self, original_file: Path, path_handler: T) -> None:
         """Set path_handler to the version store_file would save original_file as,
         without changing the datastore.
 

@@ -425,7 +425,7 @@ def _apply_for_date(
     )
     # Versioned before generating L2 so their Parents name the offsets version
     # that will be stored, but not stored until L2 generation succeeds.
-    outputManager.resolve_version(offset_file, offset_file_handler)
+    outputManager.assign_version(offset_file, offset_file_handler)
     versioned_offset_file = offset_file_handler.prepare_for_version(offset_file)
     L2_files = applier.create_l2(
         day_to_process=date,

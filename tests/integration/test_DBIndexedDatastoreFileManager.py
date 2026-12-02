@@ -1683,7 +1683,7 @@ def _hk_file_record(version: int, path: str) -> File:
     )
 
 
-def test_DBIndexedDatastoreFileManager_resolve_version_assigns_next_version_without_storing(
+def test_DBIndexedDatastoreFileManager_assign_version_sets_next_version_without_storing(
     mock_datastore_manager: mock.Mock, mock_database: mock.Mock
 ) -> None:
     # Set up.
@@ -1709,18 +1709,18 @@ def test_DBIndexedDatastoreFileManager_resolve_version_assigns_next_version_with
     ]
 
     # Exercise.
-    database_manager.resolve_version(original_file, path_handler)
+    database_manager.assign_version(original_file, path_handler)
 
     # Verify.
     assert path_handler.version == 3
-    mock_datastore_manager.resolve_version.assert_called_once_with(
+    mock_datastore_manager.assign_version.assert_called_once_with(
         original_file, path_handler
     )
     mock_datastore_manager.store_file.assert_not_called()
     mock_database.upsert_file.assert_not_called()
 
 
-def test_DBIndexedDatastoreFileManager_override_conflict_soft_deleted_on_store_not_on_resolve(
+def test_DBIndexedDatastoreFileManager_override_conflict_soft_deleted_on_store_not_on_assign(
     mock_datastore_manager: mock.Mock, mock_database: mock.Mock
 ) -> None:
     # Set up.
@@ -1745,7 +1745,7 @@ def test_DBIndexedDatastoreFileManager_override_conflict_soft_deleted_on_store_n
     )
 
     # Exercise.
-    database_manager.resolve_version(original_file, path_handler)
+    database_manager.assign_version(original_file, path_handler)
 
     # Verify.
     assert path_handler.version == 1

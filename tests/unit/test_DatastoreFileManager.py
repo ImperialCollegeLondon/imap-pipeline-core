@@ -576,7 +576,7 @@ def test_add_file_is_deprecated_wrapper_around_store_file(temp_folder_path):
     assert overwritten is True
 
 
-def test_resolve_version_sets_next_available_version_without_storing(
+def test_assign_version_sets_next_available_version_without_storing(
     temp_folder_path,
 ):
     # Set up.
@@ -593,14 +593,14 @@ def test_resolve_version_sets_next_available_version_without_storing(
     )
 
     # Exercise.
-    manager.resolve_version(original_file, handler)
+    manager.assign_version(original_file, handler)
 
     # Verify.
     assert handler.version == 2
     assert not existing_file.with_name("imap_mag_l1_pwr_20250502_v002.txt").exists()
 
 
-def test_resolve_version_matches_version_assigned_by_store_file(temp_folder_path):
+def test_assign_version_matches_version_assigned_by_store_file(temp_folder_path):
     # Set up.
     manager = _manager(temp_folder_path)
     original_file = create_test_file(
@@ -613,7 +613,7 @@ def test_resolve_version_matches_version_assigned_by_store_file(temp_folder_path
     handler = HKDecodedPathHandler(
         descriptor="pwr", content_date=datetime(2025, 5, 2), extension="txt"
     )
-    manager.resolve_version(original_file, handler)
+    manager.assign_version(original_file, handler)
     resolved_filename = handler.get_filename()
 
     # Exercise.
@@ -623,7 +623,7 @@ def test_resolve_version_matches_version_assigned_by_store_file(temp_folder_path
     assert result.destination.name == resolved_filename
 
 
-def test_resolve_version_reuses_version_of_identical_file(temp_folder_path):
+def test_assign_version_reuses_version_of_identical_file(temp_folder_path):
     # Set up.
     manager = _manager(temp_folder_path)
     original_file = create_test_file(
@@ -642,7 +642,7 @@ def test_resolve_version_reuses_version_of_identical_file(temp_folder_path):
     )
 
     # Exercise.
-    manager.resolve_version(original_file, handler)
+    manager.assign_version(original_file, handler)
 
     # Verify.
     assert handler.version == 1

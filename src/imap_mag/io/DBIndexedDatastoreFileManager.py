@@ -115,9 +115,13 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
 
         return DatastoreStoreResult(destination_file, path_handler, action)
 
-    def resolve_version(self, original_file: Path, path_handler: T) -> None:
+    def assign_version(self, original_file: Path, path_handler: T) -> None:
+        """
+        Assign the current best guess file version to this path handler. Version is not
+        reserved, and may be re-assigned at write time
+        """
         self.__get_next_available_version(original_file, path_handler)
-        self.__file_manager.resolve_version(original_file, path_handler)
+        self.__file_manager.assign_version(original_file, path_handler)
 
     def archive_file(
         self,
