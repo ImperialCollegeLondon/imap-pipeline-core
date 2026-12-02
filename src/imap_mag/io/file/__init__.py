@@ -12,6 +12,7 @@ from imap_mag.io.file.IALiRTQuicklookPathHandler import IALiRTQuicklookPathHandl
 from imap_mag.io.file.IFilePathHandler import IFilePathHandler, T
 from imap_mag.io.file.L2PrePathHandler import L2PrePathHandler
 from imap_mag.io.file.LatestFilePathHandler import LatestFilePathHandler
+from imap_mag.io.file.LeinweberOffsetsPathHandler import LeinweberOffsetsPathHandler
 from imap_mag.io.file.NOAAPathHandler import NOAAPathHandler
 from imap_mag.io.file.PartitionedPathHandler import PartitionedPathHandler
 from imap_mag.io.file.QuicklookPathHandler import QuicklookPathHandler
@@ -32,6 +33,7 @@ __all__ = [
     "IFilePathHandler",
     "L2PrePathHandler",
     "LatestFilePathHandler",
+    "LeinweberOffsetsPathHandler",
     "NOAAPathHandler",
     "PartitionedPathHandler",
     "QuicklookPathHandler",
