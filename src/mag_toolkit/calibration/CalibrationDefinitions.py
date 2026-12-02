@@ -46,6 +46,7 @@ class CONSTANTS:
         MISSION_GROUP = "Mission_group"
         IS_MAGO = "is_mago"
         PARENTS = "Parents"
+        START_DATE = "Start_date"
         CALIBRATION_DEPENDENCIES = "Calibration_Dependencies"
         GROUND_SOFTWARE_VERSION_MAG = "ground_software_version_mag"
 

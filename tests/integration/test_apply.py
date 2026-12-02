@@ -586,6 +586,7 @@ def test_apply_l2_version_override_forces_specific_version(
     attrs = cdflib.CDF(str(forced_srf)).globalattsget()
     assert attrs["Data_version"] == ["002.0005"]
     assert attrs["Logical_file_id"] == [forced_srf.stem]
+    assert attrs["Start_date"] == ["20260116"]
 
 
 def test_apply_l2_version_override_overwrites_existing_file(

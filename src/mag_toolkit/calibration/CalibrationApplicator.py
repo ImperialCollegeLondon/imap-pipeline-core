@@ -277,12 +277,14 @@ class CalibrationApplicator:
             )
             filepath = outputScienceFolder / filename
 
+            # ISTP global attributes: https://spdf.gsfc.nasa.gov/istp_guide/gattributes.html
             ds.attrs[CONSTANTS.CDF_ATTRS.LOGICAL_SOURCE] = logical_source
             ds.attrs[CONSTANTS.CDF_ATTRS.LOGICAL_FILE_ID] = Path(filename).stem
 
             ds.attrs[CONSTANTS.CDF_ATTRS.DATA_VERSION] = get_cdf_data_version(
                 1, self.app_settings.version_major
             )
+            ds.attrs[CONSTANTS.CDF_ATTRS.START_DATE] = day_to_process.strftime("%Y%m%d")
             ds.attrs[CONSTANTS.CDF_ATTRS.PARENTS] = self._get_l2_parents(
                 ds,
                 [f for f in (rotation, offsets_file, dataFile) if f is not None],

@@ -546,6 +546,7 @@ class TestCreateL2:
             "offsets_v002.cdf",
             science_file.name,
         ]
+        assert dataset.attrs[CONSTANTS.CDF_ATTRS.START_DATE] == "20251017"
 
 
 class TestApplyEarlyReturn:

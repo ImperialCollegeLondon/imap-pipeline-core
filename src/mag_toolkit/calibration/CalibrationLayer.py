@@ -311,6 +311,7 @@ class CalibrationLayer(Layer):
             attrs=skeleton_cdf.attrs,
         )  # type: ignore
 
+        # ISTP global attributes: https://spdf.gsfc.nasa.gov/istp_guide/gattributes.html
         offsets_dataset.attrs[CONSTANTS.CDF_ATTRS.GENERATION_DATE] = str(
             np.datetime64("now")
         )
