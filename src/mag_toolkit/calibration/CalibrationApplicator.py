@@ -105,9 +105,6 @@ class CalibrationApplicator:
         dataFile, _ = self._resolve_science_file(dataFile)
 
         if outputOffsetsFile.exists():
-            logger.warning(
-                f"Output calibration file already exists and would be overwritten: {outputOffsetsFile}"
-            )
             raise FileExistsError(
                 f"Output calibration file already exists and would be overwritten: {outputOffsetsFile}"
             )
