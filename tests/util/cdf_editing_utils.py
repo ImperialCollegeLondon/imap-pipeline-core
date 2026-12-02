@@ -8,6 +8,8 @@ Commands:
                 preserving time-of-day for each record.
 """
 
+import os
+import tempfile
 from pathlib import Path
 
 import cdflib
@@ -105,12 +107,17 @@ def overwrite_cdf_variable(input_file: Path, variable: str, data) -> None:
         "Compressed": info.Compressed,
     }
 
-    temp_file = input_file.with_name(f".{input_file.stem}.rewrite.tmp.cdf")
-    temp_base = str(temp_file)
-    if temp_base.lower().endswith(".cdf"):
-        temp_base = temp_base[:-4]
+    fd, temp_name = tempfile.mkstemp(
+        prefix=f".{input_file.stem}.",
+        suffix=".rewrite",
+        dir=input_file.parent,
+    )
+    os.close(fd)
+    temp_base = Path(temp_name)
+    temp_base.unlink()
+    temp_file = temp_base.with_suffix(".cdf")
 
-    with cdflib.cdfwrite.CDF(temp_base, cdf_spec=cdf_spec, delete=True) as dst:
+    with cdflib.cdfwrite.CDF(str(temp_base), cdf_spec=cdf_spec, delete=True) as dst:
         dst.write_globalattrs(_convert_global_attrs(src.globalattsget()))
         for var_name in info.rVariables + info.zVariables:
             current_info = src.varinq(var_name)
