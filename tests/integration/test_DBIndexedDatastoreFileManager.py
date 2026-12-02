@@ -1758,3 +1758,50 @@ def test_DBIndexedDatastoreFileManager_override_conflict_soft_deleted_on_store_n
     # Verify.
     assert conflict.deletion_date is not None
     assert mock_database.upsert_file.call_args_list[0] == mock.call(conflict)
+
+
+def test_DBIndexedDatastoreFileManager_user_version_override_soft_deletes_same_minor_version_at_other_major(
+    mock_datastore_manager: mock.Mock, mock_database: mock.Mock
+) -> None:
+    # Set up.
+    database_manager = DBIndexedDatastoreFileManager(
+        mock_datastore_manager, mock_database
+    )
+    original_file = create_test_file(
+        Path(tempfile.gettempdir()) / "some_science_file", "new science content"
+    )
+    path_handler = SciencePathHandler(
+        level="l2-pre",
+        descriptor="norm-srf",
+        content_date=datetime(2026, 1, 16),
+        version=5,
+        version_major=2,
+        has_major_version=True,
+        extension="cdf",
+        versioning_mode=SciencePathHandler.VersionMode.USER_OVERRIDE,
+    )
+    conflict = File(
+        name="imap_mag_l2-pre_norm-srf_20260116_v001.0005.cdf",
+        path="science/mag/l2-pre/2026/01/imap_mag_l2-pre_norm-srf_20260116_v001.0005.cdf",
+        descriptor="imap_mag_l2-pre_norm-srf",
+        version=5,
+        version_major=1,
+        hash="old_hash",
+        size=100,
+        content_date=datetime(2026, 1, 16),
+        software_version=__version__,
+    )
+    mock_database.get_files.return_value = [conflict]
+    test_file = Path(tempfile.gettempdir()) / "test_science_user_override.cdf"
+    mock_datastore_manager.store_file.side_effect = lambda *_: add_result(
+        create_test_file(test_file, "new science content"), path_handler
+    )
+
+    # Exercise.
+    database_manager.store_file(original_file, path_handler)
+
+    # Verify.
+    assert path_handler.version_major == 2
+    assert path_handler.version == 5
+    assert conflict.deletion_date is not None
+    assert mock_database.upsert_file.call_args_list[0] == mock.call(conflict)

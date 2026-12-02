@@ -68,11 +68,16 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
             path_handler,
         )
 
-        if (
-            not skip_database_insertion
-            and isinstance(path_handler, SequenceablePathHandler)
-            and path_handler.supports_sequencing()
-            and path_handler.allow_overwrite
+        if not skip_database_insertion and (
+            (
+                isinstance(path_handler, SequenceablePathHandler)
+                and path_handler.supports_sequencing()
+                and path_handler.allow_overwrite
+            )
+            or (
+                isinstance(path_handler, VersionedPathHandler)
+                and path_handler.is_user_version_override()
+            )
         ):
             self.__remove_versions_conflicting_with_override(path_handler)
 
