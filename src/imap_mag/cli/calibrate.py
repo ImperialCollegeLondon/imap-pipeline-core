@@ -128,13 +128,11 @@ def _save_calibration_outputs(
         else:
             file_handlers.append((False, path, handler))
 
-    # Process JSON calibration-layer files first so co-versioning is preserved:
-    # adding the JSON bumps its handler's version, and the CSV is then saved with
-    # the bumped handler — both land on the same version number.
+    # Save the layers' dependencies (offsets, configuration) before the layers,
+    # so that a layer can name each dependency by the version it was saved as.
+    saved_names: dict[str, str] = {}
 
-    for is_layer_metadata, path, handler in sorted(
-        file_handlers, key=lambda x: x[0], reverse=True
-    ):
+    for is_layer_metadata, path, handler in sorted(file_handlers, key=lambda x: x[0]):
         companion_path: Path | None = None
         if is_layer_metadata:
             layer = CalibrationLayer.from_file(path, load_contents=False)
@@ -160,6 +158,11 @@ def _save_calibration_outputs(
                     f"{companion_path!s}."
                 )
 
+            layer.metadata.dependencies = [
+                saved_names.get(dependency, dependency)
+                for dependency in layer.metadata.dependencies
+            ]
+
             # Enforce pipeline metadata (ensures hash is correct).
             layer.save_calibration_layer(
                 path, createDirectory=False, save_contents=False
@@ -167,6 +170,7 @@ def _save_calibration_outputs(
 
         destination, _, _ = outputManager.add_file(path, path_handler=handler)
         saved_file_paths.append(destination)
+        saved_names[path.name] = destination.name
 
         if companion_path:
             # Add the companion data file to the output manager with its equivalent data handler, ensuring both files are saved together and co-versioned.
