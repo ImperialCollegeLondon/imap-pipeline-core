@@ -15,8 +15,6 @@ from imap_processing.mag.l2.mag_l2_data import ValidFrames
 from xarray import Dataset
 
 from imap_mag.config import AppSettings
-from imap_mag.io.file import SciencePathHandler
-from imap_mag.io.FilePathHandlerSelector import AncillaryPathHandler
 from imap_mag.util import ScienceMode, get_cdf_data_version
 from imap_mag.util.ReferenceFrame import ReferenceFrame
 from mag_toolkit.calibration.CalibrationDefinitions import (
@@ -138,6 +136,8 @@ class CalibrationApplicator:
         ],
     ) -> list[Path]:
         """Apply offsets_file (and rotation) to dataFile to create L2 files."""
+        # Local imports avoid a circular import with imap_mag.io.file.
+        from imap_mag.io.file import AncillaryPathHandler, SciencePathHandler
 
         if not outputScienceFolder.exists():
             raise ValueError(
@@ -302,6 +302,8 @@ class CalibrationApplicator:
 
     @staticmethod
     def _resolve_science_file(dataFile: Path) -> tuple[Path, SciencePathHandler]:
+        # Local import avoids a circular import with imap_mag.io.file.
+        from imap_mag.io.file import SciencePathHandler
 
         science_handler = SciencePathHandler.from_filename(dataFile.name)
         # resolve datafile to an absolute path to ensure it exists in the datastore
