@@ -288,9 +288,6 @@ class CalibrationApplicator:
             )
             logger.info(f"Writing output science file to {filepath}")
             if filepath.exists():
-                logger.warning(
-                    f"Output science file already exists and would be overwritten: {filepath}"
-                )
                 raise FileExistsError(
                     f"Output science file already exists and would be overwritten: {filepath}"
                 )
