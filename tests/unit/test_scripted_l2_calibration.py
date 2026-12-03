@@ -725,6 +725,40 @@ def test_scripted_calibrate_cli_layer_depends_on_upversioned_configuration(
     )
 
 
+def test_scripted_calibrate_cli_upversioned_layer_keeps_data_file_co_versioned(
+    monkeypatch, temp_datastore, dynamic_work_folder
+):
+    """A layer saved after its dependencies still lands on the same version as its data file."""
+    _seed_configuration(temp_datastore, 1, '{"a": 0}')
+    existing_layer_folder = temp_datastore / "seeded_layer"
+    existing_layer_folder.mkdir()
+    existing_json, existing_data = write_calibration_layer_pair(
+        existing_layer_folder, "manual-norm", DATE, 1, seed=1
+    )
+    handler = CalibrationLayerPathHandler.from_filename(existing_json)
+    assert handler
+    for seeded, seeded_handler in [
+        (existing_json, handler),
+        (existing_data, handler.create_new_datafile_handler(LayerDataFormat.CSV)),
+    ]:
+        destination = seeded_handler.get_full_path(temp_datastore)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        seeded.rename(destination)
+
+    work_folder = dynamic_work_folder / "calibrate_20260130_norm"
+    _run_scripted_cli_with_configuration(monkeypatch, work_folder, '{"a": 3}')
+
+    handler.version = 2
+    published_json = handler.get_full_path(temp_datastore)
+    published_data = handler.create_new_datafile_handler(
+        LayerDataFormat.CSV
+    ).get_full_path(temp_datastore)
+    assert published_data.exists()
+    layer = CalibrationLayer.from_file(published_json, load_contents=False)
+    assert layer.metadata.data_filename == Path(published_data.name)
+    assert _config_file_handler(2).get_filename() in layer.metadata.dependencies
+
+
 def test_scripted_calibrate_cli_layer_depends_on_reused_configuration(
     monkeypatch, temp_datastore, dynamic_work_folder
 ):
