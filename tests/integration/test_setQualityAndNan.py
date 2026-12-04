@@ -536,12 +536,14 @@ def create_temporary_csv_config(csv_content):
 
 def _set_science_cdf_fill_value(path: Path, row_index: int):
     """Overwrite one row's vectors with CDF Fill Value in a science CDF."""
-    with open_cdf(path, readonly=False) as cdf:
-        vectors = cdf["vectors"][...]
-        vectors[row_index, 0] = CONSTANTS.CDF_FLOAT_FILLVAL  # x
-        vectors[row_index, 1] = CONSTANTS.CDF_FLOAT_FILLVAL  # y
-        vectors[row_index, 2] = CONSTANTS.CDF_FLOAT_FILLVAL  # z
-        cdf["vectors"] = vectors
+    from tests.util.cdf_editing_utils import overwrite_cdf_variable
+
+    with open_cdf(path) as cdf:
+        vectors = cdf["vectors"][...].copy()
+    vectors[row_index, 0] = CONSTANTS.CDF_FLOAT_FILLVAL
+    vectors[row_index, 1] = CONSTANTS.CDF_FLOAT_FILLVAL
+    vectors[row_index, 2] = CONSTANTS.CDF_FLOAT_FILLVAL
+    overwrite_cdf_variable(path, "vectors", vectors)
 
 
 def test_apply_empty_quality_layer_does_not_overwrite_existing_nan(

@@ -35,12 +35,14 @@ LAYER_FILL_ROW = 7  # different row in layer CSV set to fill value
 
 def _set_science_cdf_fill_value(path: Path, row_index: int):
     """Overwrite one row's vectors with CDF Fill Value in a science CDF."""
-    with open_cdf(path, readonly=False) as cdf:
-        vectors = cdf["vectors"][...]
-        vectors[row_index, 0] = FILL  # x
-        vectors[row_index, 1] = FILL  # y
-        vectors[row_index, 2] = FILL  # z
-        cdf["vectors"] = vectors
+    from tests.util.cdf_editing_utils import overwrite_cdf_variable
+
+    with open_cdf(path) as cdf:
+        vectors = cdf["vectors"][...].copy()
+    vectors[row_index, 0] = FILL
+    vectors[row_index, 1] = FILL
+    vectors[row_index, 2] = FILL
+    overwrite_cdf_variable(path, "vectors", vectors)
 
 
 def _create_noop_layer(science_cdf_path: Path, output_folder: Path, name: str = "noop"):
