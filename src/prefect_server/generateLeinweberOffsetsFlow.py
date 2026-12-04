@@ -252,9 +252,15 @@ def _science_ready(
     Checks every calendar day the (conservatively estimated) window touches
     """
 
+    window_days = _window_days(day, duration_hours)
+    logger.debug(
+        f"Checking L1C norm science for {day:%Y-%m-%d} across window days "
+        f"{', '.join(f'{d:%Y-%m-%d}' for d in window_days)} "
+        f"for sensors {[s.value for s in sensors]}."
+    )
     for sensor in sensors:
         mag_sensor = MAGSensor(sensor.value.lower())
-        for touched_day in _window_days(day, duration_hours):
+        for touched_day in window_days:
             try:
                 filename = datastore_finder.find_latest_science_by_date(
                     touched_day,
@@ -263,6 +269,11 @@ def _science_ready(
                     levels_to_search=["l1c"],
                 )
             except FileNotFoundError:
+                logger.info(
+                    f"No L1C norm science file found for {sensor.value} on "
+                    f"{touched_day:%Y-%m-%d}, which the {duration_hours}h window "
+                    f"around {day:%Y-%m-%d} needs."
+                )
                 return False
 
             start_of_day = _start_of_day(touched_day)
@@ -270,10 +281,15 @@ def _science_ready(
 
             if _file_has_gap_in_window(database, filename, start_of_day, end_of_day):
                 logger.info(
-                    f"L1C norm science file {filename} has a gap "
-                    f"overlapping the {duration_hours}h window around {day}."
+                    f"L1C norm science file {filename} has a gap (or no file "
+                    f"analysis record yet) overlapping the {duration_hours}h "
+                    f"window around {day}."
                 )
                 return False
+            logger.debug(
+                f"L1C norm science file {filename} covers {touched_day:%Y-%m-%d} "
+                f"for {sensor.value}."
+            )
     return True
 
 
@@ -306,8 +322,18 @@ def _pivot_platform_complete(
         start_of_day = _start_of_day(touched_day) + timedelta(minutes=1)
         end_of_day = _end_of_day(touched_day) - timedelta(minutes=1)
         if found is None:
+            logger.info(
+                f"No IMAP-Lo pivot-platform-angle HK file found for "
+                f"{touched_day:%Y-%m-%d}, which the {duration_hours}h window "
+                f"around {day:%Y-%m-%d} touches."
+            )
             return False
         if _file_has_gap_in_window(database, found.name, start_of_day, end_of_day):
+            logger.info(
+                f"IMAP-Lo pivot-platform-angle HK file {found.name} has a gap (or "
+                f"no file analysis record yet) on {touched_day:%Y-%m-%d}, which the "
+                f"{duration_hours}h window around {day:%Y-%m-%d} touches."
+            )
             return False
     return True
 
@@ -330,6 +356,10 @@ def _existing_offsets(
             handler, throw_if_not_found=False
         )
         if found is None:
+            logger.info(
+                f"No {duration_hours}h Leinweber offsets published yet for "
+                f"{sensor.value} on {day:%Y-%m-%d}."
+            )
             return None
         existing.append(found)
     return existing
@@ -516,16 +546,37 @@ def generate_leinweber_offsets_flow(
             },
         )
 
+    logger.info(
+        f"Considering {len(days)} day(s) from {days[0]:%Y-%m-%d} to "
+        f"{days[-1]:%Y-%m-%d} for sensors {[s.value for s in sensors]} "
+        f"(force_regenerate={force_regenerate}, "
+        f"fail_on_missing_offsets={fail_on_missing_offsets})."
+    )
+
     database = Database() if Database.get_environment_url() else None
+    if database is None:
+        logger.warning(
+            "No database configured - input files will be checked for presence "
+            "only; known data gaps cannot be detected."
+        )
     datastore_finder = FileFinder(app_settings.data_store, database=database)
 
     produced: list[Path] = []
     pending_days: list[datetime] = []
     for day in days:
-        if not force_regenerate:
+        if force_regenerate:
+            logger.info(
+                f"force_regenerate is set - not checking for existing offsets "
+                f"for {day}."
+            )
+        else:
             existing = _existing_offsets(datastore_finder, day, duration_hours, sensors)
             if existing is not None:
-                logger.info(f"Leinweber offsets already published for {day}; skipping.")
+                logger.info(
+                    f"Leinweber offsets already published for {day} "
+                    f"({', '.join(p.name for p in existing)}); skipping. "
+                    f"Set force_regenerate to regenerate them."
+                )
                 produced.extend(existing)
                 continue
 
@@ -544,9 +595,16 @@ def generate_leinweber_offsets_flow(
                 f"the window around {day}; proceeding anyway"
             )
 
+        logger.info(
+            f"All checks passed for {day}; Leinweber offsets will be generated."
+        )
         pending_days.append(day)
 
     if pending_days:
+        logger.info(
+            f"Running Leinweber generation for {len(pending_days)} of {len(days)} "
+            f"day(s): {', '.join(f'{d:%Y-%m-%d}' for d in pending_days)}."
+        )
         matlab_repo_path = _resolve_matlab_repo_path(
             calibration_configuration.matlab_repo, app_settings.work_folder
         )
