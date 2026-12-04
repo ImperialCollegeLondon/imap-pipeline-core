@@ -15,6 +15,7 @@ from imap_mag.io.IDatastoreFileManager import (
 from imap_mag.util.diskSpace import check_disk_space
 
 if TYPE_CHECKING:
+    from imap_db.model import File
     from imap_mag.config.AppSettings import AppSettings
 
 logger = logging.getLogger(__name__)
@@ -27,6 +28,7 @@ class DatastoreFileManager(IDatastoreFileManager):
     disk_usage_threshold: float
 
     def __init__(self, settings: "AppSettings") -> None:
+        self.__settings = settings
         self.location = settings.data_store
         self.disk_usage_threshold = settings.disk_usage_threshold
 
@@ -115,6 +117,24 @@ class DatastoreFileManager(IDatastoreFileManager):
             if destination_overwritten
             else DatastoreFileAction.FILE_CREATED,
         )
+
+    def assign_version(self, original_file: Path, path_handler: T) -> None:
+        self.__get_next_available_version(original_file, path_handler)
+
+    def delete_file(self, file: "File") -> None:
+        file_path = file.get_full_path(self.__settings)
+
+        if file_path.exists():
+            logger.debug(f"Deleting file {file_path} from filesystem.")
+            file_path.unlink()
+        else:
+            logger.warning(
+                f"File {file_path} does not exist on filesystem. It may have already been deleted."
+            )
+
+        if file_path.exists():
+            logger.error(f"Failed to delete file {file_path} from filesystem.")
+            raise FileExistsError(f"Failed to delete file {file_path} from filesystem.")
 
     def verify_file_delivered_to_datastore(
         self, original_file, source_file_after_reversioning, destination_file

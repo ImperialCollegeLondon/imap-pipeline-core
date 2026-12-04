@@ -68,6 +68,12 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
             path_handler,
         )
 
+        if (
+            not skip_database_insertion
+            and path_handler.should_replace_existing_version()
+        ):
+            self.__remove_versions_conflicting_with_override(path_handler)
+
         # For a new version the handler may need to rewrite the source file
         # (e.g. update a data_filename reference inside a JSON layer).
         # For a reused version the source is unchanged — the inner file manager
@@ -108,6 +114,14 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
                 raise e
 
         return DatastoreStoreResult(destination_file, path_handler, action)
+
+    def assign_version(self, original_file: Path, path_handler: T) -> None:
+        """
+        Assign the current best guess file version to this path handler. Version is not
+        reserved, and may be re-assigned at write time
+        """
+        self.__get_next_available_version(original_file, path_handler)
+        self.__file_manager.assign_version(original_file, path_handler)
 
     def archive_file(
         self,
@@ -217,32 +231,16 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
 
     def delete_file(self, file: File) -> None:
         """
-        Delete a file and mark it as deleted in the database.
+        Delete a file from the datastore and mark it as deleted in the database.
 
         Args:
             file: File to delete
-            datastore: Path to datastore root
-            db: Database instance
-            deletion_date: Timestamp to record as deletion date
         """
-        file_path = file.get_full_path(self.__settings)
+        self.__file_manager.delete_file(file)
 
-        # Delete from filesystem if it exists
-        if file_path.exists():
-            logger.debug(f"Deleting file {file_path} from filesystem.")
-            file_path.unlink()
-        else:
-            logger.warning(
-                f"File {file_path} does not exist on filesystem. It may have already been deleted."
-            )
-
-        if file_path.exists():
-            logger.error(f"Failed to delete file {file_path} from filesystem.")
-            raise FileExistsError(f"Failed to delete file {file_path} from filesystem.")
-        else:
-            file.set_deleted()
-            self.__database.save(file)
-            logger.debug(f"Deleted file {file_path} from filesystem and DB")
+        file.set_deleted()
+        self.__database.save(file)
+        logger.debug(f"Deleted file {file.path} from datastore and DB")
 
     def __create_file_record(self, file: Path, path_handler: IFilePathHandler) -> File:
         """Create a File database record from a file and its path handler."""
@@ -297,6 +295,36 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
         ]
 
         return database_files
+
+    def __remove_versions_conflicting_with_override(
+        self, path_handler: IFilePathHandler
+    ) -> None:
+        """Resolve any unique-constraint conflict by soft-deleting active DB records
+        that share the forced minor version but a different path — those represent
+        the file being overwritten at the operator-supplied version.
+
+        In normal operations this should never happen because paths are well
+        defined and a match by version+descriptor would have the same path and
+        so would not be soft deleted, it would just update the existing file record.
+        """
+        assert isinstance(path_handler, SequenceablePathHandler)
+        forced_minor = path_handler.get_sequence()
+        new_destination = path_handler.get_full_path(self.__settings.data_store)
+        conflicting = [
+            f
+            for f in self.__get_matching_database_files(path_handler)
+            if f.version == forced_minor
+            and f.path
+            != File.get_datastore_relative_path(
+                new_destination, self.__settings, warn=False
+            )
+        ]
+        for conflict in conflicting:
+            logger.warning(
+                f"Version override: deleting conflicting file {conflict.path} "
+                f"(same minor version {forced_minor})."
+            )
+            self.delete_file(conflict)
 
     def __get_next_available_version(
         self,
@@ -380,35 +408,8 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
                 )
                 return IDENTICAL_FILE_ALREADY_EXISTS
 
-        # Version override: keep the forced version (no max+1 walk). Resolve any
-        # unique-constraint conflict by soft-deleting active DB records that share
-        # the same minor version but a different path — those represent the file
-        # being overwritten at the operator-supplied version.
-        # in normal operations this should never happen because paths are well
-        # defined and a match by version+descriptor would have the same path and
-        # so would not be soft deleted, it would just update the existing file record.
+        # Version override: keep the forced version (no max+1 walk).
         if path_handler.allow_overwrite:
-            forced_minor = path_handler.get_sequence()
-            new_destination = path_handler.get_full_path(self.__settings.data_store)
-            conflicting = [
-                f
-                for f in database_files
-                if f.version == forced_minor
-                and f.path
-                != File.get_datastore_relative_path(
-                    new_destination, self.__settings, warn=False
-                )
-            ]
-            for conflict in conflicting:
-                conflict_path = conflict.get_full_path(self.__settings)
-                logger.warning(
-                    f"Version override: soft-deleting conflicting DB record for "
-                    f"{conflict.path} (same minor version {forced_minor})."
-                )
-                conflict.set_deleted()
-                self.__database.upsert_file(conflict)
-                if conflict_path.exists():
-                    conflict_path.unlink()
             return FILE_IS_NEW
 
         # Assign max+1 rather than the first available slot so version numbers are

@@ -8,6 +8,9 @@ from typing_extensions import deprecated
 
 from imap_mag.io.file.IFilePathHandler import IFilePathHandler
 
+if typing.TYPE_CHECKING:
+    from imap_db.model import File
+
 T = typing.TypeVar("T", bound="IFilePathHandler")
 
 
@@ -54,6 +57,27 @@ class IDatastoreFileManager(abc.ABC):
         Returns:
             A summary of the destination file, the path handler used to generate it
             (which may have had its version changed) and the action performed.
+        """
+
+    @abc.abstractmethod
+    def assign_version(self, original_file: Path, path_handler: T) -> None:
+        """Set path_handler to the version store_file would save original_file as,
+        without changing the datastore.
+
+        Args:
+            original_file: The file that would be stored.
+            path_handler: The path handler to update.
+        """
+
+    @abc.abstractmethod
+    def delete_file(self, file: "File") -> None:
+        """Delete a file from the datastore.
+
+        Args:
+            file: The file to delete.
+
+        Raises:
+            FileExistsError: If the file still exists after deletion.
         """
 
     @deprecated("Use store_file, which reports the action performed, instead.")

@@ -26,6 +26,11 @@ class IFilePathHandler(abc.ABC):
         """Denotes whether this path handler supports sequence-like indexes."""
         pass
 
+    def should_replace_existing_version(self) -> bool:
+        """True when the file must be stored at its current version, replacing any
+        other active file indexed at that version."""
+        return False
+
     def get_full_path(self, parent: Path = Path()) -> Path:
         """Get the full path of the file."""
         return parent / self.get_folder_structure() / self.get_filename()
