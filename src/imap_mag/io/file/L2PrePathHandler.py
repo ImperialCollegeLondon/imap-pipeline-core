@@ -2,6 +2,8 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
+from cdflib.xarray import cdf_to_xarray, xarray_to_cdf
+
 from imap_mag.io.file.SciencePathHandler import SciencePathHandler
 from imap_mag.util.DataVersion import get_cdf_data_version
 from mag_toolkit.calibration.CalibrationDefinitions import CONSTANTS
@@ -24,21 +26,28 @@ class L2PrePathHandler(SciencePathHandler):
 
     def prepare_for_version(self, source_file: Path) -> Path:
         """Stamp the CDF with the version it is being saved under."""
-        from spacepy import pycdf
-
         logical_file_id = Path(self.get_filename()).stem
-        with pycdf.CDF(str(source_file)) as cdf:
-            current_id = cdf.attrs.get(CONSTANTS.CDF_ATTRS.LOGICAL_FILE_ID)
-            if current_id is not None and str(current_id[0]) == logical_file_id:
-                return source_file
+        # raw epochs are kept (to_datetime=False) so the round trip does not alter the data
+        dataset = cdf_to_xarray(str(source_file), to_datetime=False)
+        current_id = dataset.attrs.get(CONSTANTS.CDF_ATTRS.LOGICAL_FILE_ID)
+        if isinstance(current_id, (list, tuple)):
+            current_id = current_id[0] if current_id else None
+        if current_id is not None and str(current_id) == logical_file_id:
+            return source_file
 
         logger.info(
             f"Updating version attributes in {source_file} for {logical_file_id}"
         )
-        with pycdf.CDF(str(source_file), readonly=False) as cdf:
-            cdf.attrs[CONSTANTS.CDF_ATTRS.DATA_VERSION] = get_cdf_data_version(
-                self.version,
-                self.version_major if self.has_major_version else 0,
-            )
-            cdf.attrs[CONSTANTS.CDF_ATTRS.LOGICAL_FILE_ID] = logical_file_id
+        dataset.attrs[CONSTANTS.CDF_ATTRS.DATA_VERSION] = get_cdf_data_version(
+            self.version,
+            self.version_major if self.has_major_version else 0,
+        )
+        dataset.attrs[CONSTANTS.CDF_ATTRS.LOGICAL_FILE_ID] = logical_file_id
+
+        temp_file = source_file.with_name(f".{source_file.stem}.rewrite.cdf")
+        try:
+            xarray_to_cdf(dataset, str(temp_file), istp=True, compression=6)
+            temp_file.replace(source_file)
+        finally:
+            temp_file.unlink(missing_ok=True)
         return source_file

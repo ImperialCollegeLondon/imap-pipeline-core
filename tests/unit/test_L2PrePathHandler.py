@@ -79,7 +79,7 @@ class TestPrepareForVersion:
         assert attrs["Logical_source"] == ["imap_mag_l2_norm-srf"]
         assert attrs["Parents"] == ["offsets.cdf", "l1c.cdf"]
         with open_cdf(source) as cdf:
-            assert cdf["b_srf"][...].tolist() == [1.5, 2.5, 3.5]
+            assert cdf["b_srf"].values.tolist() == [1.5, 2.5, 3.5]
 
     def test_leaves_file_unchanged_when_version_unchanged(self, tmp_path):
         source = _write_science_cdf(

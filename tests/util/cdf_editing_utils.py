@@ -93,6 +93,20 @@ def _convert_global_attrs(attrs: dict) -> dict:
     return result
 
 
+def overwrite_cdf_variable(input_file: Path, variable: str, data) -> None:
+    """Replace one variable's data in a CDF, keeping all other data and metadata."""
+    from cdflib.xarray import cdf_to_xarray, xarray_to_cdf
+
+    dataset = cdf_to_xarray(str(input_file), to_datetime=False)
+    dataset[variable].values = data
+    temp_file = input_file.with_name(f".{input_file.stem}.rewrite.cdf")
+    try:
+        xarray_to_cdf(dataset, str(temp_file), istp=False)
+        temp_file.replace(input_file)
+    finally:
+        temp_file.unlink(missing_ok=True)
+
+
 @app.command()
 def set_date(
     input_file: Path = typer.Argument(..., help="Path to the source CDF file"),
