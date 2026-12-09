@@ -14,6 +14,7 @@ from imap_mag.io.file import (
     HKBinaryPathHandler,
     HKDecodedPathHandler,
     IALiRTPathHandler,
+    L2PrePathHandler,
     SciencePathHandler,
 )
 from mag_toolkit.calibration import LayerDataFormat
@@ -341,7 +342,7 @@ def test_get_filename_error_on_no_required_parameter(provider):
         ),
         (
             "imap_mag_l2-pre_norm-mago_20251017_v001.cdf",
-            SciencePathHandler(
+            L2PrePathHandler(
                 level="l2-pre",
                 descriptor="norm-mago",
                 content_date=datetime(2025, 10, 17),
@@ -435,7 +436,7 @@ def test_behavior_on_no_suitable_provider_found(capture_cli_logs, throw_error):
             True,
         ),
         (
-            "imap_mag_l2-pre_norm-mago_20250101_v003.cdf",
+            "imap_mag_l2_norm-mago_20250101_v003.cdf",
             1,
             3,
             False,
@@ -600,3 +601,34 @@ def test_calibration_layer_get_filename_without_major_version_produces_legacy_fo
 
     # Exercise and verify.
     assert handler.get_filename() == "imap_mag_noop-layer_20250101_v003.json"
+
+
+@pytest.mark.parametrize(
+    "versioning_mode, allow_overwrite, expected",
+    [
+        (SciencePathHandler.VersionMode.MAX_VERSION_PLUS_ONE, False, False),
+        (SciencePathHandler.VersionMode.MAX_VERSION_PLUS_ONE, True, True),
+        (SciencePathHandler.VersionMode.USER_OVERRIDE, False, True),
+        (SciencePathHandler.VersionMode.USER_OVERRIDE, True, True),
+    ],
+)
+def test_versioned_handler_should_replace_existing_version(
+    versioning_mode, allow_overwrite, expected
+):
+    handler = SciencePathHandler(
+        level="l2-pre",
+        descriptor="norm-srf",
+        content_date=datetime(2026, 1, 16),
+        version=5,
+        extension="cdf",
+        versioning_mode=versioning_mode,
+        allow_overwrite=allow_overwrite,
+    )
+
+    assert handler.should_replace_existing_version() is expected
+
+
+def test_unsequenced_handler_never_replaces_existing_version():
+    handler = IALiRTPathHandler(content_date=datetime(2025, 10, 14))
+
+    assert handler.should_replace_existing_version() is False

@@ -1618,7 +1618,11 @@ class TestDBIndexedDatastoreFileManagerUnit:
     def test_delete_file_marks_file_as_deleted_and_removes_from_filesystem(
         self, tmp_path
     ):
-        manager, mock_db, _ = self._make_manager(tmp_path)
+        manager, mock_db, mock_settings = self._make_manager(tmp_path)
+        mock_settings.disk_usage_threshold = 1.0
+        manager._DBIndexedDatastoreFileManager__file_manager = DatastoreFileManager(
+            mock_settings
+        )
 
         source_file = tmp_path / "test_file.csv"
         source_file.write_text("content")
@@ -1668,3 +1672,142 @@ class TestDBIndexedDatastoreFileManagerUnit:
         assert (archive_folder / "subdir" / "test_file.csv").exists()
         mock_db.upsert_files.assert_called_once_with([mock_archived_file, mock_file])
         assert not source_file.exists()
+
+
+def _hk_file_record(version: int, path: str) -> File:
+    return File(
+        name=f"imap_mag_l1_hsk-pw_20250502_v{version:03}.txt",
+        path=path,
+        descriptor="imap_mag_l1_hsk-pw",
+        version=version,
+        hash=0,
+        size=0,
+        content_date=datetime(2025, 5, 2),
+        software_version=__version__,
+    )
+
+
+def test_DBIndexedDatastoreFileManager_assign_version_sets_next_version_without_storing(
+    mock_datastore_manager: mock.Mock, mock_database: mock.Mock
+) -> None:
+    # Set up.
+    database_manager = DBIndexedDatastoreFileManager(
+        mock_datastore_manager, mock_database
+    )
+    original_file = create_test_file(
+        Path(tempfile.gettempdir()) / "some_file", "some content"
+    )
+    path_handler = HKDecodedPathHandler(
+        version=1,
+        descriptor="hsk-pw",
+        content_date=datetime(2025, 5, 2),
+        extension="txt",
+    )
+    mock_database.get_files.return_value = [
+        _hk_file_record(
+            1, "hk/mag/l1/hsk-pw/2025/05/imap_mag_l1_hsk-pw_20250502_v001.txt"
+        ),
+        _hk_file_record(
+            2, "hk/mag/l1/hsk-pw/2025/05/imap_mag_l1_hsk-pw_20250502_v002.txt"
+        ),
+    ]
+
+    # Exercise.
+    database_manager.assign_version(original_file, path_handler)
+
+    # Verify.
+    assert path_handler.version == 3
+    mock_datastore_manager.assign_version.assert_called_once_with(
+        original_file, path_handler
+    )
+    mock_datastore_manager.store_file.assert_not_called()
+    mock_database.upsert_file.assert_not_called()
+
+
+def test_DBIndexedDatastoreFileManager_override_conflict_soft_deleted_on_store_not_on_assign(
+    mock_datastore_manager: mock.Mock, mock_database: mock.Mock
+) -> None:
+    # Set up.
+    database_manager = DBIndexedDatastoreFileManager(
+        mock_datastore_manager, mock_database
+    )
+    original_file = create_test_file(
+        Path(tempfile.gettempdir()) / "some_file", "some content"
+    )
+    path_handler = HKDecodedPathHandler(
+        version=1,
+        descriptor="hsk-pw",
+        content_date=datetime(2025, 5, 2),
+        extension="txt",
+    )
+    path_handler.allow_overwrite = True
+    conflict = _hk_file_record(1, "hk/mag/l1/hsk-pw/2025/05/elsewhere_v001.txt")
+    mock_database.get_files.side_effect = lambda *_: [conflict]
+    test_file = Path(tempfile.gettempdir()) / "test_file_override.txt"
+    mock_datastore_manager.store_file.side_effect = lambda *_: add_result(
+        create_test_file(test_file, "some content"), path_handler
+    )
+
+    # Exercise.
+    database_manager.assign_version(original_file, path_handler)
+
+    # Verify.
+    assert path_handler.version == 1
+    assert conflict.deletion_date is None
+    mock_database.upsert_file.assert_not_called()
+
+    # Exercise.
+    database_manager.store_file(original_file, path_handler)
+
+    # Verify.
+    assert conflict.deletion_date is not None
+    mock_datastore_manager.delete_file.assert_called_once_with(conflict)
+    mock_database.save.assert_called_once_with(conflict)
+
+
+def test_DBIndexedDatastoreFileManager_user_version_override_soft_deletes_same_minor_version_at_other_major(
+    mock_datastore_manager: mock.Mock, mock_database: mock.Mock
+) -> None:
+    # Set up.
+    database_manager = DBIndexedDatastoreFileManager(
+        mock_datastore_manager, mock_database
+    )
+    original_file = create_test_file(
+        Path(tempfile.gettempdir()) / "some_science_file", "new science content"
+    )
+    path_handler = SciencePathHandler(
+        level="l2-pre",
+        descriptor="norm-srf",
+        content_date=datetime(2026, 1, 16),
+        version=5,
+        version_major=2,
+        has_major_version=True,
+        extension="cdf",
+        versioning_mode=SciencePathHandler.VersionMode.USER_OVERRIDE,
+    )
+    conflict = File(
+        name="imap_mag_l2-pre_norm-srf_20260116_v001.0005.cdf",
+        path="science/mag/l2-pre/2026/01/imap_mag_l2-pre_norm-srf_20260116_v001.0005.cdf",
+        descriptor="imap_mag_l2-pre_norm-srf",
+        version=5,
+        version_major=1,
+        hash="old_hash",
+        size=100,
+        content_date=datetime(2026, 1, 16),
+        software_version=__version__,
+    )
+    mock_database.get_files.return_value = [conflict]
+    test_file = Path(tempfile.gettempdir()) / "test_science_user_override.cdf"
+    mock_datastore_manager.store_file.side_effect = lambda *_: add_result(
+        create_test_file(test_file, "new science content"), path_handler
+    )
+
+    # Exercise.
+    database_manager.store_file(original_file, path_handler)
+
+    # Verify.
+    assert path_handler.version_major == 2
+    assert path_handler.version == 5
+    assert conflict.deletion_date is not None
+    mock_datastore_manager.delete_file.assert_called_once_with(conflict)
+    mock_database.save.assert_called_once_with(conflict)

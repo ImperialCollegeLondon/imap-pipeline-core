@@ -93,6 +93,7 @@ def write_calibration_layer_pair(
     version: int,
     seed: int = 0,
     layer_data_format: LayerDataFormat | None = None,
+    dependencies: list[str] | None = None,
 ) -> tuple[Path, Path]:
     """Create a real CalibrationLayer JSON + data file pair in *folder*.
 
@@ -103,6 +104,7 @@ def write_calibration_layer_pair(
         version: Minor version of the layer files.
         seed: Varies the epoch and offsets so different seeds give different content.
         layer_data_format: Format of the data file, CSV when not given.
+        dependencies: File names recorded as the layer's dependencies.
 
     Returns:
         (json_path, data_path)
@@ -139,7 +141,7 @@ def write_calibration_layer_pair(
         version=version,
         version_major=1,
         metadata=CalibrationMetadata(
-            dependencies=[],
+            dependencies=list(dependencies or []),
             science=[],
             creation_timestamp=np.datetime64("now"),
             content_date=np.datetime64(date),
