@@ -166,65 +166,14 @@ def write_calibration_layer_pair(
     return json_path, csv_path
 
 
-def open_cdf(cdf_path: Path, readonly: bool = True):
-    """Open a CDF with a small read-only mapping-compatible interface."""
-    import cdflib
+def open_cdf(cdf_path: Path):
+    """Open a CDF as an xarray Dataset (use as a context manager).
 
-    class CDFVariable:
-        def __init__(self, cdf, name: str):
-            self._cdf = cdf
-            self._name = name
-            var_info = cdf.varinq(name)
-            self._is_epoch = var_info.Data_Type in {31, 32, 33}
+    Epochs are converted to datetimes; fill values are left untouched.
+    """
+    from cdflib.xarray import cdf_to_xarray
 
-        def __getitem__(self, key):
-            data = self._cdf.varget(self._name)
-            if self._is_epoch:
-                data = cdflib.cdfepoch.to_datetime(data)
-            return data if key is Ellipsis else data[key]
-
-    class CDFAttributes(dict):
-        def __missing__(self, name: str):
-            return []
-
-    class CDF:
-        def __init__(self, path: Path):
-            self._cdf = cdflib.CDF(str(path))
-            info = self._cdf.cdf_info()
-            self._variable_names = set(info.rVariables + info.zVariables)
-            global_attrs = self._cdf.globalattsget()
-            self.attrs = CDFAttributes(
-                {
-                    name: value if isinstance(value, list) else [value]
-                    for name, value in global_attrs.items()
-                }
-            )
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, exc_type, exc_value, traceback):
-            return None
-
-        def __contains__(self, name: str) -> bool:
-            return name in self._variable_names
-
-        def __iter__(self):
-            return iter(sorted(self._variable_names))
-
-        def __getitem__(self, name: str) -> CDFVariable:
-            if name not in self:
-                raise KeyError(name)
-            return CDFVariable(self._cdf, name)
-
-        def cdf_info(self):
-            return self._cdf.cdf_info()
-
-        def varget(self, name: str):
-            return self._cdf.varget(name)
-
-    del readonly
-    return CDF(cdf_path)
+    return cdf_to_xarray(str(cdf_path), to_datetime=True)
 
 
 def make_fake_matlab_calibration_repo(folder: Path, version: str | None = None) -> Path:

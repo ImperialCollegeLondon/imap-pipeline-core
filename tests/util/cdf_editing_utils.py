@@ -8,8 +8,6 @@ Commands:
                 preserving time-of-day for each record.
 """
 
-import os
-import tempfile
 from pathlib import Path
 
 import cdflib
@@ -96,37 +94,17 @@ def _convert_global_attrs(attrs: dict) -> dict:
 
 
 def overwrite_cdf_variable(input_file: Path, variable: str, data) -> None:
-    """Rewrite one variable in a CDF while preserving its other data and metadata."""
-    src = cdflib.CDF(str(input_file))
-    info = src.cdf_info()
+    """Replace one variable's data in a CDF, keeping all other data and metadata."""
+    from cdflib.xarray import cdf_to_xarray, xarray_to_cdf
 
-    cdf_spec = {
-        "Majority": info.Majority,
-        "Encoding": info.Encoding,
-        "Checksum": info.Checksum,
-        "Compressed": info.Compressed,
-    }
-
-    fd, temp_name = tempfile.mkstemp(
-        prefix=f".{input_file.stem}.",
-        suffix=".rewrite",
-        dir=input_file.parent,
-    )
-    os.close(fd)
-    temp_base = Path(temp_name)
-    temp_base.unlink()
-    temp_file = temp_base.with_suffix(".cdf")
-
-    with cdflib.cdfwrite.CDF(str(temp_base), cdf_spec=cdf_spec, delete=True) as dst:
-        dst.write_globalattrs(_convert_global_attrs(src.globalattsget()))
-        for var_name in info.rVariables + info.zVariables:
-            current_info = src.varinq(var_name)
-            spec = _build_var_spec(current_info)
-            attrs = _convert_var_attrs(src.varattsget(var_name))
-            var_data = data if var_name == variable else src.varget(var_name)
-            dst.write_var(spec, var_attrs=attrs, var_data=var_data)
-
-    temp_file.replace(input_file)
+    dataset = cdf_to_xarray(str(input_file), to_datetime=False)
+    dataset[variable].values = data
+    temp_file = input_file.with_name(f".{input_file.stem}.rewrite.cdf")
+    try:
+        xarray_to_cdf(dataset, str(temp_file), istp=False)
+        temp_file.replace(input_file)
+    finally:
+        temp_file.unlink(missing_ok=True)
 
 
 @app.command()

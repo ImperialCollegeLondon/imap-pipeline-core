@@ -38,7 +38,7 @@ def _set_science_cdf_fill_value(path: Path, row_index: int):
     from tests.util.cdf_editing_utils import overwrite_cdf_variable
 
     with open_cdf(path) as cdf:
-        vectors = cdf["vectors"][...].copy()
+        vectors = cdf["vectors"].values.copy()
     vectors[row_index, 0] = FILL
     vectors[row_index, 1] = FILL
     vectors[row_index, 2] = FILL
@@ -110,7 +110,7 @@ def test_nan_fill_values_propagate_through_calibration_and_apply_from_layers_and
 
     # Verify offsets file
     with open_cdf(offsets_file) as offsets_cdf:
-        offsets = offsets_cdf["offsets"][...]
+        offsets = offsets_cdf["offsets"].values
 
         # Row from LAYER fill value — the layer explicitly set fill values
         assert offsets[LAYER_FILL_ROW, 0] == FILL
@@ -145,7 +145,7 @@ def test_nan_fill_values_propagate_through_calibration_and_apply_from_layers_and
     )
 
     with open_cdf(l2pre_file) as l2_cdf:
-        b_srf = l2_cdf["b_srf"][...]
+        b_srf = l2_cdf["b_srf"].values
 
         # Row from SCIENCE fill value — should have fill values in L2-pre
         assert b_srf[SCIENCE_FILL_ROW, 0] == FILL

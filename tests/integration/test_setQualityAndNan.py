@@ -431,9 +431,9 @@ def test_calibrate_and_apply_set_quality_and_nan_end_to_end(
 
     # Verify the offsets CDF has correct quality flags, bitmask, and FILLVAL offsets
     with open_cdf(output_offsets_file) as cdf:
-        quality_flags = cdf["quality_flag"][...]
-        quality_bitmask = cdf["quality_bitmask"][...]
-        offsets = cdf["offsets"][...]
+        quality_flags = cdf["quality_flag"].values
+        quality_bitmask = cdf["quality_bitmask"].values
+        offsets = cdf["offsets"].values
 
         # Science timestamps:
         # indices 0-4: before window (02:11:51.521 to 02:11:53.521)
@@ -462,7 +462,7 @@ def test_calibrate_and_apply_set_quality_and_nan_end_to_end(
     # Verify the L2 output has FILLVAL where expected
     with open_cdf(output_l2_file) as cdf:
         assert "b_srf" in cdf
-        vectors = cdf["b_srf"][...]
+        vectors = cdf["b_srf"].values
 
         # Inside window: x component should be FILLVAL (large absolute value)
         for i in range(5, 11):
@@ -516,8 +516,8 @@ def test_apply_empty_quality_layer_produces_zero_quality_flags(
     assert output_offsets_file.exists()
 
     with open_cdf(output_offsets_file) as cdf:
-        quality_flags = cdf["quality_flag"][...]
-        quality_bitmask = cdf["quality_bitmask"][...]
+        quality_flags = cdf["quality_flag"].values
+        quality_bitmask = cdf["quality_bitmask"].values
 
         # No quality windows matched - every epoch should be unflagged
         for i, (flag, mask) in enumerate(zip(quality_flags, quality_bitmask)):
@@ -539,7 +539,7 @@ def _set_science_cdf_fill_value(path: Path, row_index: int):
     from tests.util.cdf_editing_utils import overwrite_cdf_variable
 
     with open_cdf(path) as cdf:
-        vectors = cdf["vectors"][...].copy()
+        vectors = cdf["vectors"].values.copy()
     vectors[row_index, 0] = CONSTANTS.CDF_FLOAT_FILLVAL
     vectors[row_index, 1] = CONSTANTS.CDF_FLOAT_FILLVAL
     vectors[row_index, 2] = CONSTANTS.CDF_FLOAT_FILLVAL
@@ -592,7 +592,7 @@ def test_apply_empty_quality_layer_does_not_overwrite_existing_nan(
     # Verify the L2 output has FILLVAL where expected
     with open_cdf(output_l2_file) as cdf:
         assert "b_srf" in cdf
-        vectors = cdf["b_srf"][...]
+        vectors = cdf["b_srf"].values
 
         # row SCIENCE_FILL_ROW should still be FILLVAL in L2 since the quality layer is empty and should not overwrite existing NaNs
         assert abs(float(vectors[SCIENCE_FILL_ROW, 0])) > 1e30, (
@@ -671,9 +671,9 @@ def test_apply_empty_quality_layer_on_top_of_existing_flags_and_bitmasks_does_no
 
     # Verify the offsets CDF has correct quality flags, bitmask, and FILLVAL offsets
     with open_cdf(output_offsets_file) as cdf:
-        quality_flags = cdf["quality_flag"][...]
-        quality_bitmask = cdf["quality_bitmask"][...]
-        offsets = cdf["offsets"][...]
+        quality_flags = cdf["quality_flag"].values
+        quality_bitmask = cdf["quality_bitmask"].values
+        offsets = cdf["offsets"].values
 
         # Science timestamps:
         # indices 0-4: before window (02:11:51.521 to 02:11:53.521)
@@ -791,9 +791,9 @@ def test_apply_quality_layer_on_top_of_existing_flags_and_bitmasks_can_override_
 
     # Verify the offsets CDF has correct quality flags, bitmask, and FILLVAL offsets
     with open_cdf(output_offsets_file) as cdf:
-        quality_flags = cdf["quality_flag"][...]
-        quality_bitmask = cdf["quality_bitmask"][...]
-        offsets = cdf["offsets"][...]
+        quality_flags = cdf["quality_flag"].values
+        quality_bitmask = cdf["quality_bitmask"].values
+        offsets = cdf["offsets"].values
 
         # Science timestamps:
         # indices 0-4: before window (02:11:51.521 to 02:11:53.521)

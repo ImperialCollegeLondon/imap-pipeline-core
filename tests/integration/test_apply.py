@@ -186,7 +186,7 @@ def test_apply_performs_correct_rotation(
     ]
 
     with open_cdf(output_file) as cdf:
-        vectors = cdf["b_srf"][...]
+        vectors = cdf["b_srf"].values
         for correct_vec, vec in zip(correct_vecs, vectors):  # type: ignore
             # Convert to list for comparison
             assert vec == pytest.approx(correct_vec, rel=1e-6)
@@ -234,7 +234,7 @@ def test_apply_adds_offsets_together_correctly(
     ]
 
     with open_cdf(output_file) as cdf:
-        vectors = cdf["b_srf"][...]
+        vectors = cdf["b_srf"].values
         for correct_vec, vec in zip(correct_vecs, vectors):  # type: ignore
             # Convert to list for comparison
             assert vec == pytest.approx(correct_vec, rel=1e-6)
@@ -307,7 +307,7 @@ def test_apply_writes_magnitudes_correctly(
     ]
 
     with open_cdf(output_file) as cdf:
-        magnitudes = cdf["magnitude"][...]
+        magnitudes = cdf["magnitude"].values
         for correct_vec, mag in zip(correct_vecs, magnitudes):  # type: ignore
             # Convert to list for comparison
             computed_magnitude = np.linalg.norm(correct_vec)

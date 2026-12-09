@@ -122,12 +122,15 @@ def test_science_layer_writes_to_cdf_correctly(tmp_path):
     science_layer.write_to_file(cdf_path)
 
     with open_cdf(cdf_path) as cdf_file:
-        vecs = cdf_file["vectors"][...]
+        vecs = cdf_file["vectors"].values
         assert vecs is not None
         assert vecs[0][0] == science_layer._contents["x"][0]
         assert vecs[0][1] == science_layer._contents["y"][0]
         assert vecs[0][2] == science_layer._contents["z"][0]
-        assert np.datetime64(cdf_file["epoch"][0]) == science_layer._contents.time[0]  # type: ignore
+        assert (
+            np.datetime64(cdf_file["epoch"].values[0])
+            == science_layer._contents.time[0]
+        )  # type: ignore
         assert cdf_file.attrs["Mission_group"][0] == science_layer.mission.value
 
 
