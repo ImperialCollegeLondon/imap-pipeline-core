@@ -614,6 +614,20 @@ class TestRunSync:
         )
         return settings
 
+    def test_ignore_missing_imap_files_can_be_set_per_run(
+        self, settings, hp, store, offline_db
+    ):
+        offline_db.upsert_file(_file("hk/absent.csv"))
+
+        with pytest.raises(HeliopuddleSyncError):
+            run_sync(settings, offline_db)
+        with pytest.raises(HeliopuddleSyncError):
+            run_sync(settings, offline_db, ignore_missing_imap_files=False)
+
+        summary = run_sync(settings, offline_db, ignore_missing_imap_files=True)
+        assert summary.actions[SyncAction.SKIPPED] == 1
+        assert hp.live_paths() == []
+
     def test_first_run_is_full_and_records_progress(
         self, settings, hp, store, offline_db
     ):

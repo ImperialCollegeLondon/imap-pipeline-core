@@ -387,12 +387,15 @@ def run_sync(
     full: bool = False,
     since: datetime | None = None,
     dry_run: bool = False,
+    ignore_missing_imap_files: bool | None = None,
     now: datetime | None = None,
 ) -> SyncSummary:
     """Run a full or incremental reconcile and record its progress.
 
     Without ``full`` or ``since`` the sync is incremental from the progress
-    timestamp, and full when there is none (the migration). Files are synced in
+    timestamp, and full when there is none (the migration).
+    ``ignore_missing_imap_files`` overrides the configured setting for this run
+    (None keeps the configured value). Files are synced in
     order of modification, and after a successful sync the progress timestamp is
     the modification time of the most recently modified file synced, so changes
     made while the sync ran are picked up next time. A sync that fails records no
@@ -406,6 +409,11 @@ def run_sync(
     if sync is None:
         raise ValueError(
             "heliopuddle integration is disabled; set heliopuddle.enabled in the config"
+        )
+
+    if ignore_missing_imap_files is not None:
+        sync.config = sync.config.model_copy(
+            update={"ignore_missing_imap_files": ignore_missing_imap_files}
         )
 
     started = _naive_utc(now or datetime.now(UTC))

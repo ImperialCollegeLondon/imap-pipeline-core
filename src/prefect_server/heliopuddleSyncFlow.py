@@ -22,6 +22,7 @@ def heliopuddle_sync_flow(
     full: bool = False,
     since: datetime | None = None,
     dry_run: bool = False,
+    ignore_missing_imap_files: bool | None = None,
 ):
     """Bring heliopuddle in line with the IMAP files table.
 
@@ -33,6 +34,8 @@ def heliopuddle_sync_flow(
         full: Compare every file instead of only recently modified ones.
         since: Sync files modified after this time instead of since the last run.
         dry_run: Report what would change without changing heliopuddle.
+        ignore_missing_imap_files: Skip, with a warning, files whose file is not in
+            the data store instead of failing. Unset uses the configured setting.
     """
     app_settings = AppSettings.create(is_prefect=True)
     if not app_settings.heliopuddle.enabled:
@@ -48,6 +51,7 @@ def heliopuddle_sync_flow(
             full=full,
             since=since,
             dry_run=dry_run,
+            ignore_missing_imap_files=ignore_missing_imap_files,
         )
     except HeliopuddleSyncError as e:
         return Failed(message=str(e))

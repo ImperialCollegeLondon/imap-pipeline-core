@@ -25,6 +25,13 @@ def sync(
         datetime | None,
         typer.Option(help="Sync files modified after this time (UTC)."),
     ] = None,
+    ignore_missing_imap_files: Annotated[
+        bool | None,
+        typer.Option(
+            help="Skip, with a warning, files whose file is not in the data store instead of "
+            "failing. Unset uses heliopuddle.ignore_missing_imap_files from the config.",
+        ),
+    ] = None,
     dry_run: Annotated[
         bool,
         typer.Option(help="Report what would change without changing heliopuddle."),
@@ -48,6 +55,7 @@ def sync(
         full=full,
         since=since,
         dry_run=dry_run,
+        ignore_missing_imap_files=ignore_missing_imap_files,
     )
     prefix = "[DRY RUN] " if dry_run else ""
     logger.info(f"{prefix}heliopuddle sync complete: {summary.describe()}.")
