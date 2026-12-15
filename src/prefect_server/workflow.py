@@ -1,4 +1,5 @@
 import asyncio
+import importlib.metadata
 import os
 import sys
 
@@ -67,6 +68,9 @@ def deploy_flows(local_debug: bool = False):
 
 
 async def adeploy_flows(local_debug: bool = False):
+    version = importlib.metadata.version("imap-mag")
+    print(f"Deploying IMAP Pipeline version {version}")
+
     await ServerConfig.initialise(local_debug)
 
     # Docker image and tag, e.g. so-pipeline-core:latest. May include registry, e.g. ghcr.io/imperialcollegelondon/so-pipeline-core:latest
@@ -514,6 +518,9 @@ async def adeploy_flows(local_debug: bool = False):
         database_cleanup_deployable,
         file_analysis_deployable,
     )
+
+    for deployable in [*deployables, *matlab_deployables]:
+        deployable.version = version
 
     if local_debug:
         # merge matlab deployables into deployables so they also run locally without docker

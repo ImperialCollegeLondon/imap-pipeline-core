@@ -403,6 +403,7 @@ jobs:
           build-args: |
             PYTHON_VERSION=${{ matrix.python-versions }}
             MATLAB_VERSION=${{ env.MATLAB_VERSION }}
+            ALTERNATIVE_ROOT=${{ vars.ALTERNATIVE_TOOLS_URL_ROOT }}
           push: true
           tags: |
             ${{ steps.meta.outputs.tags }}
