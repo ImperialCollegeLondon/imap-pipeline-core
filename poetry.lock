@@ -1866,13 +1866,14 @@ hyperframe = ">=6.1,<7"
 
 [[package]]
 name = "heliopuddle"
-version = "0.1.0"
+version = "0.3.0"
 description = "A multi-location datastore manager built on Prefect"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "2763dd94a518892ca664f72d5ef657861213e74b.tar.gz", hash = "sha256:9428c9d382ed9cf7ee263722934edc3fe5b8698b5aa16a705a37bf05a60619ab"},
+    {file = "heliopuddle-0.3.0-py3-none-any.whl", hash = "sha256:0565732a964256c3dabf45b44417c022b147e7539d849069311f3e195ca32430"},
+    {file = "heliopuddle-0.3.0.tar.gz", hash = "sha256:9fa0ef2d2a98ebd83b2ab898a65728632a2acb1129414426a0f1e3df184366e7"},
 ]
 
 [package.dependencies]
@@ -1883,18 +1884,14 @@ pydantic-settings = ">=2.1.0"
 pyyaml = ">=6.0.1"
 
 [package.extras]
-all = ["heliopuddle[azure,cli,gcs,s3,server,sftp,smb]"]
+all = ["adlfs (>=2026.8.0)", "alembic (>=1.20.1)", "cdflib (>=1.3.16)", "crump (>=0.8.0)", "fastapi (>=0.150.0)", "gcsfs (>=2026.10.1)", "ijson (>=3.6.0)", "itsdangerous (>=2.2.0)", "jinja2 (>=3.1.6)", "markdown-it-py (>=4.3.0)", "paramiko (>=5.1.0)", "prefect (>=3.9.3,<4)", "psycopg[binary] (>=3.3.9)", "pwdlib[argon2] (>=0.4.2)", "pyarrow (>=26.0.1)", "pyjwt[crypto] (>=2.15.1)", "pysqlite3 (>=0.6.2) ; sys_platform == \"linux\" and platform_machine == \"x86_64\" or sys_platform == \"darwin\" and platform_machine == \"arm64\" or sys_platform == \"win32\"", "python-multipart (>=0.0.34)", "s3fs (>=2026.9.0)", "smbprotocol (>=1.17.0)", "sqlalchemy (>=2.1.9)", "typer (>=0.13.0)", "uvicorn (>=0.54.0)"]
 azure = ["adlfs (>=2026.8.0)"]
 cli = ["typer (>=0.13.0)"]
 gcs = ["gcsfs (>=2026.10.1)"]
 s3 = ["s3fs (>=2026.9.0)"]
-server = ["alembic (>=1.20.1)", "cdflib (>=1.3.16)", "crump (>=0.8.0)", "fastapi (>=0.150.0)", "heliopuddle[cli]", "ijson (>=3.6.0)", "itsdangerous (>=2.2.0)", "jinja2 (>=3.1.6)", "markdown-it-py (>=4.3.0)", "prefect (>=3.9.3,<4)", "psycopg[binary] (>=3.3.9)", "pwdlib[argon2] (>=0.4.2)", "pyarrow (>=26.0.1)", "pyjwt[crypto] (>=2.15.1)", "pysqlite3 (>=0.6.2) ; sys_platform == \"linux\" and platform_machine == \"x86_64\" or sys_platform == \"darwin\" and platform_machine == \"arm64\" or sys_platform == \"win32\"", "python-multipart (>=0.0.34)", "sqlalchemy (>=2.1.9)", "uvicorn (>=0.54.0)"]
+server = ["alembic (>=1.20.1)", "cdflib (>=1.3.16)", "crump (>=0.8.0)", "fastapi (>=0.150.0)", "ijson (>=3.6.0)", "itsdangerous (>=2.2.0)", "jinja2 (>=3.1.6)", "markdown-it-py (>=4.3.0)", "prefect (>=3.9.3,<4)", "psycopg[binary] (>=3.3.9)", "pwdlib[argon2] (>=0.4.2)", "pyarrow (>=26.0.1)", "pyjwt[crypto] (>=2.15.1)", "pysqlite3 (>=0.6.2) ; sys_platform == \"linux\" and platform_machine == \"x86_64\" or sys_platform == \"darwin\" and platform_machine == \"arm64\" or sys_platform == \"win32\"", "python-multipart (>=0.0.34)", "sqlalchemy (>=2.1.9)", "typer (>=0.13.0)", "uvicorn (>=0.54.0)"]
 sftp = ["paramiko (>=5.1.0)"]
 smb = ["smbprotocol (>=1.17.0)"]
-
-[package.source]
-type = "url"
-url = "https://github.com/ImperialCollegeLondon/heliopuddle/archive/2763dd94a518892ca664f72d5ef657861213e74b.tar.gz"
 
 [[package]]
 name = "hpack"
@@ -6046,4 +6043,4 @@ viz = ["cartopy (>=0.23)", "matplotlib (>=3.8)", "nc-time-axis", "seaborn"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.13"
-content-hash = "88fcba59cd50382f47a377f119ade8e75ae21b83a81764b7d06d4e7bec3552bd"
+content-hash = "edc8edb2c2b6338ae6139ab1734866bd81c0e580a271b133b42da86e4b4d5940"
