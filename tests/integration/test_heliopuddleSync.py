@@ -112,6 +112,26 @@ def heliopuddle_env(wiremock_manager: WireMockManager, datastore: Path, tmp_path
         200,
         {"access_token": TOKEN, "token_type": "Bearer", "expires_in": 300},
     )
+    # The client looks up the project's default storage location, and transfers
+    # through the API when it is not directly accessible.
+    _stub(
+        HttpMethods.GET,
+        f"/api/v1/projects/{PROJECT}",
+        200,
+        {"name": PROJECT, "storage_locations": ["primary"]},
+    )
+    _stub(
+        HttpMethods.GET,
+        f"/api/v1/projects/{PROJECT}/storage-locations/primary",
+        200,
+        {
+            "name": "primary",
+            "url": "",
+            "accept_external_changes": False,
+            "active": True,
+            "direct_access": False,
+        },
+    )
     with Environment(
         MAG_DATA_STORE=str(datastore),
         MAG_WORK_FOLDER=str(tmp_path / "work"),

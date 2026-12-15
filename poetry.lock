@@ -6043,4 +6043,4 @@ viz = ["cartopy (>=0.23)", "matplotlib (>=3.8)", "nc-time-axis", "seaborn"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.13"
-content-hash = "edc8edb2c2b6338ae6139ab1734866bd81c0e580a271b133b42da86e4b4d5940"
+content-hash = "5538050a6e2e5c443f86ed86cafa876f86a26a4c1518caa74d263f85286ff60d"

@@ -1741,7 +1741,9 @@ def test_DBIndexedDatastoreFileManager_assign_version_sets_next_version_without_
 ) -> None:
     # Set up.
     database_manager = DBIndexedDatastoreFileManager(
-        mock_datastore_manager, mock_database
+        mock_datastore_manager,
+        mock_database,
+        settings=AppSettings(data_store=Path(tempfile.gettempdir())),
     )
     original_file = create_test_file(
         Path(tempfile.gettempdir()) / "some_file", "some content"
@@ -1778,7 +1780,9 @@ def test_DBIndexedDatastoreFileManager_override_conflict_soft_deleted_on_store_n
 ) -> None:
     # Set up.
     database_manager = DBIndexedDatastoreFileManager(
-        mock_datastore_manager, mock_database
+        mock_datastore_manager,
+        mock_database,
+        settings=AppSettings(data_store=Path(tempfile.gettempdir())),
     )
     original_file = create_test_file(
         Path(tempfile.gettempdir()) / "some_file", "some content"
@@ -1819,7 +1823,9 @@ def test_DBIndexedDatastoreFileManager_user_version_override_soft_deletes_same_m
 ) -> None:
     # Set up.
     database_manager = DBIndexedDatastoreFileManager(
-        mock_datastore_manager, mock_database
+        mock_datastore_manager,
+        mock_database,
+        settings=AppSettings(data_store=Path(tempfile.gettempdir())),
     )
     original_file = create_test_file(
         Path(tempfile.gettempdir()) / "some_science_file", "new science content"

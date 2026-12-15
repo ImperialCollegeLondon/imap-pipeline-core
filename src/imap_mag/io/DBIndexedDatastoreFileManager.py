@@ -332,9 +332,7 @@ class DBIndexedDatastoreFileManager(IDatastoreFileManager):
             for f in self.__get_matching_database_files(path_handler)
             if f.version == forced_minor
             and f.path
-            != File.get_datastore_relative_path(
-                new_destination, self.__settings, warn=False
-            )
+            != File.get_datastore_relative_path(new_destination, self.__settings)
         ]
         for conflict in conflicting:
             logger.warning(
