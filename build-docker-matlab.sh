@@ -19,9 +19,9 @@ fi
 
  if [ "$1" == "--local" ]
    then
-    docker build --build-arg USERID=$UID --build-arg PYTHON_VERSION=$PYTHON_VERSION_NUMBER_ONLY --build-arg MATLAB_VERSION=$MATLAB_VERSION -f deploy/MATLAB-Dockerfile -t $IMAGE_NAME .
+    docker build --build-arg USERID=$UID --build-arg PYTHON_VERSION=$PYTHON_VERSION_NUMBER_ONLY --build-arg MATLAB_VERSION=$MATLAB_VERSION --build-arg ALTERNATIVE_ROOT="${ALTERNATIVE_ROOT:-}" -f deploy/MATLAB-Dockerfile -t $IMAGE_NAME .
  else
-    docker build --build-arg PYTHON_VERSION=$PYTHON_VERSION_NUMBER_ONLY --build-arg MATLAB_VERSION=$MATLAB_VERSION -f deploy/MATLAB-Dockerfile -t $IMAGE_NAME .
+    docker build --build-arg PYTHON_VERSION=$PYTHON_VERSION_NUMBER_ONLY --build-arg MATLAB_VERSION=$MATLAB_VERSION --build-arg ALTERNATIVE_ROOT="${ALTERNATIVE_ROOT:-}" -f deploy/MATLAB-Dockerfile -t $IMAGE_NAME .
  fi
 
 # Check the command works!

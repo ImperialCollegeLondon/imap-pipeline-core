@@ -124,23 +124,44 @@ RUN adduser -u ${IMAP_USERID} --disabled-password --gecos "" ${IMAP_USERNAME} &&
     chown -R ${IMAP_USERNAME} /home/${IMAP_USERNAME} && \
     mkdir -p /home/imap_pipeline/MATLAB
 
+# Download locations for the MATLAB libraries below.
+ARG MATLAB_MICE="https://naif.jpl.nasa.gov/pub/naif/toolkit//MATLAB/PC_Linux_GCC_MATLAB9.x_64bit/packages/mice.tar.Z"
+ARG MATLAB_CDF_PATCH="https://spdf.gsfc.nasa.gov/pub/software/cdf/dist/latest/matlab/matlab_cdf_lin64.tar.gz"
+# Optional fallback folder, used if the download from the primary URL above
+# fails. The archive file name from the primary URL is appended to it.
+ARG ALTERNATIVE_ROOT=""
+
 # NASA NAIF MICE toolkit for MATLAB (precompiled glnxa64, no compiler needed).
 # See https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/MATLAB/req/mice.html
-RUN mkdir -p /opt/naif && chown ${IMAP_USERNAME}:${IMAP_USERNAME} /opt/naif && \
-    cd /opt/naif && \
-    wget -q https://naif.jpl.nasa.gov/pub/naif/toolkit/MATLAB/PC_Linux_GCC_MATLAB9.x_64bit/packages/mice.tar.Z && \
-    zcat mice.tar.Z | tar xf - && \
+RUN set -e; \
+    mkdir -p /opt/naif && chown ${IMAP_USERNAME}:${IMAP_USERNAME} /opt/naif && cd /opt/naif; \
+    if ! wget -q --connect-timeout=15 --read-timeout=60 --tries=3 --waitretry=5 "${MATLAB_MICE}" -O mice.tar.Z; then \
+        if [ -z "${ALTERNATIVE_ROOT}" ]; then \
+            echo "Primary MICE download failed and no ALTERNATIVE_ROOT is set"; \
+            exit 1; \
+        fi; \
+        echo "Primary MICE download failed, trying alternative location"; \
+        wget -q --connect-timeout=15 --read-timeout=60 --tries=3 --waitretry=5 "${ALTERNATIVE_ROOT%/}/${MATLAB_MICE##*/}" -O mice.tar.Z; \
+    fi; \
+    zcat mice.tar.Z | tar xf -; \
     rm mice.tar.Z
 
 # NASA CDF (Common Data Format) MATLAB patch (precompiled glnxa64, no compiler needed).
 # See https://cdf.gsfc.nasa.gov/quickstartguides/MATLAB/
-# "latest_matlab" tracks the current CDF release; the extracted dir is renamed to a
-# stable path so MATLABPATH below doesn't need to track the embedded version number.
-RUN mkdir -p /opt/cdf && chown ${IMAP_USERNAME}:${IMAP_USERNAME} /opt/cdf && \
-    cd /opt/cdf && \
-    wget -q https://spdf.gsfc.nasa.gov/pub/software/cdf/dist/latest_matlab/matlab_cdf_lin64.tar.gz && \
-    tar xzf matlab_cdf_lin64.tar.gz && \
-    rm matlab_cdf_lin64.tar.gz && \
+# The extracted dir is renamed to a stable path so MATLABPATH below doesn't need
+# to track the embedded version number.
+RUN set -e; \
+    mkdir -p /opt/cdf && chown ${IMAP_USERNAME}:${IMAP_USERNAME} /opt/cdf && cd /opt/cdf; \
+    if ! wget -q --connect-timeout=15 --read-timeout=60 --tries=3 --waitretry=5 "${MATLAB_CDF_PATCH}" -O cdfpatch.tar.gz; then \
+        if [ -z "${ALTERNATIVE_ROOT}" ]; then \
+            echo "Primary CDF_PATCH download failed and no ALTERNATIVE_ROOT is set"; \
+            exit 1; \
+        fi; \
+        echo "Primary CDF patch download failed, trying alternative location"; \
+        wget -q --connect-timeout=15 --read-timeout=60 --tries=3 --waitretry=5 "${ALTERNATIVE_ROOT%/}/${MATLAB_CDF_PATCH##*/}" -O cdfpatch.tar.gz; \
+    fi; \
+    tar xzf cdfpatch.tar.gz; \
+    rm cdfpatch.tar.gz; \
     mv matlab_cdf*_patch-64 matlab_cdf_patch
 
 WORKDIR /app
