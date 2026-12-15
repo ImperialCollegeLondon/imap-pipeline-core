@@ -34,6 +34,15 @@ class HeliopuddleConfig(CommandConfig):
         default=True,
         validation_alias=AliasChoices("fail_on_error", "MAG_HELIOPUDDLE_FAIL_ON_ERROR"),
     )
+    # Skip (with a warning per file) live files table rows whose file is not in the
+    # data store, instead of failing the sync with a FileNotFoundError. Also
+    # MAG_HELIOPUDDLE_IGNORE_MISSING_IMAP_FILES.
+    ignore_missing_imap_files: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "ignore_missing_imap_files", "MAG_HELIOPUDDLE_IGNORE_MISSING_IMAP_FILES"
+        ),
+    )
     request_timeout: timedelta = timedelta(minutes=5)
     # How many times the heliopuddle client retries a file that another
     # heliopuddle operation owns, waiting as heliopuddle asks each time.

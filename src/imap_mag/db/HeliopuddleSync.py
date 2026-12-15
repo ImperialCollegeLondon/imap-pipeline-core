@@ -232,13 +232,24 @@ class HeliopuddleSync:
             What was (or, in a dry run, would be) done.
 
         Raises:
-            FileNotFoundError: a live row's file is not in the data store.
+            FileNotFoundError: a live row's file is not in the data store (unless
+                ``ignore_missing_imap_files`` is set, which skips it with a warning).
             SyncError: heliopuddle did not end up matching the row.
         """
         path = self.store_path(snapshot.path)
         if path is None:
             logger.warning(
                 f"Not syncing {snapshot.path} to heliopuddle: it is not inside the data store."
+            )
+            return SyncAction.SKIPPED
+
+        if (
+            self.config.ignore_missing_imap_files
+            and not snapshot.is_deleted
+            and not (self.data_store / path).is_file()
+        ):
+            logger.warning(
+                f"Not syncing {snapshot.path} to heliopuddle: the file is not in the data store."
             )
             return SyncAction.SKIPPED
 

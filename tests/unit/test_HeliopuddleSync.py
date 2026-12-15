@@ -282,6 +282,32 @@ class TestSyncFile:
         assert sync.sync_file(later) == SyncAction.METADATA
         assert hp.record_at("hk/a.csv").content_date == datetime(2026, 5, 6, tzinfo=UTC)
 
+    def test_missing_local_file_is_skipped_with_a_warning_when_ignored(
+        self, store, hp, caplog
+    ):
+        ignoring = HeliopuddleSync(
+            _config(ignore_missing_imap_files=True),
+            store,
+            client=hp,  # type: ignore[arg-type]
+        )
+        snapshot = ImapDbFileSnapshot.from_file(_file("hk/absent.csv"))
+        with caplog.at_level("WARNING"):
+            assert ignoring.sync_file(snapshot) == SyncAction.SKIPPED
+        assert "hk/absent.csv" in caplog.text
+        assert hp.live_paths() == []
+
+    def test_ignoring_missing_files_still_syncs_present_ones(self, store, hp):
+        _write(store, "hk/a.csv", b"a")
+        ignoring = HeliopuddleSync(
+            _config(ignore_missing_imap_files=True),
+            store,
+            client=hp,  # type: ignore[arg-type]
+        )
+        file = _file("hk/a.csv", hash=hashlib.md5(b"a").hexdigest(), size=1)
+        assert (
+            ignoring.sync_file(ImapDbFileSnapshot.from_file(file)) == SyncAction.ADDED
+        )
+
     def test_missing_local_file_fails(self, sync):
         with pytest.raises(FileNotFoundError):
             sync.sync_file(ImapDbFileSnapshot.from_file(_file("hk/missing.csv")))

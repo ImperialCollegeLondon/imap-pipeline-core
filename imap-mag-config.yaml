@@ -428,6 +428,9 @@ heliopuddle:
     # fail the operation (after the IMAP database commit) if heliopuddle cannot be updated
     # (MAG_HELIOPUDDLE_FAIL_ON_ERROR overrides it per environment)
     fail_on_error: true
+    # skip (with a warning per file) files table rows whose file is not in the data store,
+    # instead of failing the sync (MAG_HELIOPUDDLE_IGNORE_MISSING_IMAP_FILES overrides it per environment)
+    ignore_missing_imap_files: false
     request_timeout: "5m"
     # retries of a file another heliopuddle operation is working on
     busy_retries: 3
