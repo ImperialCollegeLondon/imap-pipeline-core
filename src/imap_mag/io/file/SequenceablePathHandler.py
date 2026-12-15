@@ -20,6 +20,9 @@ class SequenceablePathHandler(IFilePathHandler):
         """Denotes whether this path handler supports sequence-like indexes."""
         return True
 
+    def should_replace_existing_version(self) -> bool:
+        return self.allow_overwrite and self.supports_sequencing()
+
     @abc.abstractmethod
     def get_sequence(self) -> int:
         """Retrieve the sequence count."""

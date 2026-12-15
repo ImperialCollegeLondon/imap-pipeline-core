@@ -290,7 +290,6 @@ class HeliopuddleSync:
         self,
         database: Database,
         modified_after: datetime | None = None,
-        remove_untracked: bool = False,
         dry_run: bool = False,
     ) -> SyncSummary:
         """Bring heliopuddle in line with every file in the IMAP database.
@@ -299,7 +298,7 @@ class HeliopuddleSync:
         compares every IMAP row, live or deleted, with the live heliopuddle files
         and fixes every difference. Files whose hash, size and metadata already
         match the IMAP row are not re-read. Files that exist only in heliopuddle
-        are reported, and removed with ``remove_untracked``.
+        are only reported.
 
         An incremental reconcile only re-syncs IMAP rows modified after
         ``modified_after``.
@@ -346,16 +345,9 @@ class HeliopuddleSync:
 
             summary.untracked = sorted(live)
             for path, record in sorted(live.items()):
-                if remove_untracked:
-                    try:
-                        self.client.sync_removed(path, current=record, dry_run=dry_run)
-                        summary.add(SyncAction.REMOVED)
-                    except Exception as e:
-                        summary.failures[path] = f"{type(e).__name__}: {e}"
-                else:
-                    logger.warning(
-                        f"{path} is in heliopuddle but not in the IMAP database."
-                    )
+                logger.warning(
+                    f"{path} is in heliopuddle but not in the IMAP database."
+                )
 
         logger.info(f"heliopuddle sync: {summary.describe()}.")
         if summary.failures:
@@ -383,7 +375,6 @@ def run_sync(
     database: Database,
     full: bool = False,
     since: datetime | None = None,
-    remove_untracked: bool = False,
     dry_run: bool = False,
     now: datetime | None = None,
 ) -> SyncSummary:
@@ -415,7 +406,6 @@ def run_sync(
         summary = sync.reconcile(
             database,
             modified_after=None if full else since,
-            remove_untracked=remove_untracked,
             dry_run=dry_run,
         )
     finally:

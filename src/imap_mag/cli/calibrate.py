@@ -101,8 +101,10 @@ def _save_calibration_outputs(
     if not returned:
         raise ValueError("Calibration produced no files to save.")
 
-    # Tuple: (is_layer_metadata, original_output_path, handler) for all returned files.
-    file_handlers: list[tuple[bool, Path, IFilePathHandler]] = []
+    # (original_output_path, handler) for the files the layers may depend on,
+    # such as offsets and configuration, and for the layer JSON files.
+    dependency_handlers: list[tuple[Path, IFilePathHandler]] = []
+    layer_handlers: list[tuple[Path, CalibrationLayerPathHandler]] = []
     saved_file_paths: list[Path] = []
 
     # Resolve a path handler for the returned files. The selector raises
@@ -124,46 +126,51 @@ def _save_calibration_outputs(
                         f"Version number override {version_number_override} does not match the version {handler.version_major, handler.version} for discovered output file {path}."
                     )
 
-            file_handlers.append((True, path, handler))
+            layer_handlers.append((path, handler))
         else:
-            file_handlers.append((False, path, handler))
+            dependency_handlers.append((path, handler))
 
-    # Process JSON calibration-layer files first so co-versioning is preserved:
-    # adding the JSON bumps its handler's version, and the CSV is then saved with
-    # the bumped handler — both land on the same version number.
+    # Dependencies are saved first, so that each layer can name them by the
+    # version they were saved as.
+    saved_names: dict[str, str] = {}
 
-    for is_layer_metadata, path, handler in sorted(
-        file_handlers, key=lambda x: x[0], reverse=True
-    ):
+    for path, handler in dependency_handlers:
+        destination, _, _ = outputManager.add_file(path, path_handler=handler)
+        saved_file_paths.append(destination)
+        saved_names[path.name] = destination.name
+
+    for path, handler in layer_handlers:
         companion_path: Path | None = None
-        if is_layer_metadata:
-            layer = CalibrationLayer.from_file(path, load_contents=False)
-            if not layer.metadata.data_filename:
-                raise FileNotFoundError(
-                    f"Calibration layer file at {path!s} has no data_filename in its metadata."
-                )
-
-            companion_path = next(
-                (p for p in returned if p.name == layer.metadata.data_filename.name),
-                None,
+        layer = CalibrationLayer.from_file(path, load_contents=False)
+        if not layer.metadata.data_filename:
+            raise FileNotFoundError(
+                f"Calibration layer file at {path!s} has no data_filename in its metadata."
             )
-            if companion_path is None or not companion_path.exists():
-                raise FileNotFoundError(
-                    f"Calibration layer file at {path!s} has data file "
-                    f"{layer.metadata.data_filename!s} that was not found among the "
-                    "calibration outputs."
-                )
-            if companion_path.name != layer.metadata.data_filename.name:
-                raise ValueError(
-                    f"Calibration layer metadata file {path!s} specifies data file "
-                    f"{layer.metadata.data_filename!s} but matched data file is "
-                    f"{companion_path!s}."
-                )
 
-            # Enforce pipeline metadata (ensures hash is correct).
-            layer.save_calibration_layer(
-                path, createDirectory=False, save_contents=False
+        companion_path = next(
+            (p for p in returned if p.name == layer.metadata.data_filename.name),
+            None,
+        )
+        if companion_path is None or not companion_path.exists():
+            raise FileNotFoundError(
+                f"Calibration layer file at {path!s} has data file "
+                f"{layer.metadata.data_filename!s} that was not found among the "
+                "calibration outputs."
             )
+        if companion_path.name != layer.metadata.data_filename.name:
+            raise ValueError(
+                f"Calibration layer metadata file {path!s} specifies data file "
+                f"{layer.metadata.data_filename!s} but matched data file is "
+                f"{companion_path!s}."
+            )
+
+        layer.metadata.dependencies = [
+            saved_names.get(dependency, dependency)
+            for dependency in layer.metadata.dependencies
+        ]
+
+        # Enforce pipeline metadata (ensures hash is correct).
+        layer.save_calibration_layer(path, createDirectory=False, save_contents=False)
 
         destination, _, _ = outputManager.add_file(path, path_handler=handler)
         saved_file_paths.append(destination)
@@ -174,9 +181,7 @@ def _save_calibration_outputs(
             # The calibration job is expected to honour the requested layer_data_format
             # exactly; a mismatch means the job did not produce the format it was asked
             # for
-            data_handler = handler.create_new_datafile_handler(  # type: ignore
-                layer_data_format
-            )
+            data_handler = handler.create_new_datafile_handler(layer_data_format)
             actual_extension = companion_path.suffix.lstrip(".")
             if actual_extension != data_handler.extension:
                 raise ValueError(

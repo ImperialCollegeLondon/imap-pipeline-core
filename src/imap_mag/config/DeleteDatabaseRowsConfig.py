@@ -3,7 +3,7 @@ import re
 from pydantic import BaseModel, Field, field_validator
 
 from imap_mag.config.CommandConfig import CommandConfig
-from prefect_server.durationUtils import parse_duration
+from imap_mag.util.duration_strings import parse_duration
 
 
 class DeleteRowsTask(BaseModel):

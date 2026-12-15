@@ -4,6 +4,9 @@ from typing import Literal, overload
 
 from imap_mag.io.file.AncillaryPathHandler import AncillaryPathHandler
 from imap_mag.io.file.CalculatedOffsetsPathHandler import CalculatedOffsetsPathHandler
+from imap_mag.io.file.CalibrationConfigurationPathHandler import (
+    CalibrationConfigurationPathHandler,
+)
 from imap_mag.io.file.CalibrationLayerPathHandler import (
     CalibrationLayerPathHandler,
 )
@@ -11,6 +14,7 @@ from imap_mag.io.file.HKBinaryPathHandler import HKBinaryPathHandler
 from imap_mag.io.file.HKDecodedPathHandler import HKDecodedPathHandler
 from imap_mag.io.file.IALiRTPathHandler import IALiRTPathHandler
 from imap_mag.io.file.IFilePathHandler import IFilePathHandler
+from imap_mag.io.file.L2PrePathHandler import L2PrePathHandler
 from imap_mag.io.file.LeinweberOffsetsPathHandler import LeinweberOffsetsPathHandler
 from imap_mag.io.file.NOAAPathHandler import NOAAPathHandler
 from imap_mag.io.file.SciencePathHandler import SciencePathHandler
@@ -57,11 +61,13 @@ class FilePathHandlerSelector:
         provider_to_try: list[type[IFilePathHandler]] = [
             CalculatedOffsetsPathHandler,
             LeinweberOffsetsPathHandler,
+            CalibrationConfigurationPathHandler,
             AncillaryPathHandler,
             CalibrationLayerPathHandler,
             HKBinaryPathHandler,
             HKDecodedPathHandler,
             IALiRTPathHandler,
+            L2PrePathHandler,
             SciencePathHandler,
             SPICEPathHandler,
             NOAAPathHandler,

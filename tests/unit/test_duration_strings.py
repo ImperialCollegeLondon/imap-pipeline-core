@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import pytest
 
-from prefect_server.durationUtils import format_duration, parse_duration, to_timedelta
+from imap_mag.util.duration_strings import format_duration, parse_duration, to_timedelta
 
 
 def test_parses_days():

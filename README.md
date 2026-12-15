@@ -231,9 +231,6 @@ imap-mag heliopuddle sync --full
 
 # re-sync files modified since the last sync (what the heliopuddle-sync flow runs, on IMAP_CRON_HELIOPUDDLE_SYNC)
 imap-mag heliopuddle sync
-
-# also remove files that are in heliopuddle but not in the database
-imap-mag heliopuddle sync --full --remove-untracked
 ```
 
 ### Generating Leinweber Offset

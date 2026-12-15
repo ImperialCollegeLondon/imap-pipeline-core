@@ -11,7 +11,11 @@ import pytest
 
 from imap_mag.cli.calibrate import calibrate
 from imap_mag.config import AppSettings, SetQualityAndNaNConfig
-from imap_mag.io.file import CalculatedOffsetsPathHandler, CalibrationLayerPathHandler
+from imap_mag.io.file import (
+    CalculatedOffsetsPathHandler,
+    CalibrationConfigurationPathHandler,
+    CalibrationLayerPathHandler,
+)
 from imap_mag.io.file.CalculatedOffsetsPathHandler import SPIN_OPTIMISED, SPIN_PLANE
 from imap_mag.io.file.IFilePathHandler import IFilePathHandler
 from imap_mag.util import ScienceMode
@@ -621,6 +625,154 @@ def test_scripted_calibrate_cli_reuses_identical_offsets(
         for sensor in ("mago", "magi"):
             assert _offsets_path(temp_datastore, offset_type, sensor, 1).exists()
             assert not _offsets_path(temp_datastore, offset_type, sensor, 2).exists()
+
+
+def _config_file_handler(version: int) -> CalibrationConfigurationPathHandler:
+    return CalibrationConfigurationPathHandler(
+        mode=ScienceMode.Normal, start_date=DATE, end_date=DATE, version=version
+    )
+
+
+def _run_scripted_cli_with_configuration(
+    monkeypatch, work_folder: Path, content: str
+) -> None:
+    """Run the calibrate() CLI with MATLAB mocked to also write a day's configuration."""
+
+    def mock_call_matlab(command, **kwargs):
+        output_dir = work_folder / OUTPUT_SUBFOLDER_NAME
+        config_filename = _config_file_handler(1).get_filename()
+        write_calibration_layer_pair(
+            output_dir, "manual-norm", DATE, 1, dependencies=[config_filename]
+        )
+        (output_dir / config_filename).write_text(content)
+
+    monkeypatch.setattr(MODULE_CALL_MATLAB, mock_call_matlab)
+
+    repo = _make_matlab_repo(work_folder.parent / "repo_config")
+    config = ScriptedL2CalibrationConfig(
+        calibration_matrix_version=8,
+        input_json_file="+calibration/calibration/input_v002.json",
+        matlab_repo=str(repo),
+    )
+    calibrate(
+        start_date=DATE,
+        method=CalibrationMethod.SCRIPTED_L2_CALIBRATION,
+        mode=ScienceMode.Normal,
+        configuration=config.model_dump_json(),
+        metakernel=Path("metakernel.txt"),
+        layer_data_format=LayerDataFormat.CSV,
+    )
+
+
+def _seed_configuration(datastore: Path, version: int, content: str) -> Path:
+    existing = _config_file_handler(version).get_full_path(datastore)
+    existing.parent.mkdir(parents=True, exist_ok=True)
+    existing.write_text(content)
+    return existing
+
+
+def test_scripted_calibrate_cli_publishes_configuration(
+    monkeypatch, temp_datastore, dynamic_work_folder
+):
+    """A configuration file output by MATLAB is published to the config folder."""
+    work_folder = dynamic_work_folder / "calibrate_20260130_norm"
+    _run_scripted_cli_with_configuration(monkeypatch, work_folder, '{"a": 1}')
+
+    published = (
+        temp_datastore
+        / "calibration/config/input_files/2026/01"
+        / "imap_mag_calibration-configuration-norm_20260130_20260130_v001.json"
+    )
+    assert published.read_text() == '{"a": 1}'
+
+
+def test_scripted_calibrate_cli_upversions_changed_configuration(
+    monkeypatch, temp_datastore, dynamic_work_folder
+):
+    """Changed content is written as the next version after those already present."""
+    _seed_configuration(temp_datastore, 1, '{"a": 0}')
+    _seed_configuration(temp_datastore, 2, '{"a": 2}')
+
+    work_folder = dynamic_work_folder / "calibrate_20260130_norm"
+    _run_scripted_cli_with_configuration(monkeypatch, work_folder, '{"a": 3}')
+
+    assert _config_file_handler(1).get_full_path(temp_datastore).exists()
+    assert _config_file_handler(2).get_full_path(temp_datastore).exists()
+    assert (
+        _config_file_handler(3).get_full_path(temp_datastore).read_text() == '{"a": 3}'
+    )
+
+
+def _published_layer_dependencies(datastore: Path) -> list[str]:
+    (layer_path,) = datastore.rglob("imap_mag_manual-norm-layer_*.json")
+    return CalibrationLayer.from_file(
+        layer_path, load_contents=False
+    ).metadata.dependencies
+
+
+def test_scripted_calibrate_cli_layer_depends_on_upversioned_configuration(
+    monkeypatch, temp_datastore, dynamic_work_folder
+):
+    """The layer names the configuration by the version it was published as."""
+    _seed_configuration(temp_datastore, 1, '{"a": 0}')
+    _seed_configuration(temp_datastore, 2, '{"a": 2}')
+
+    work_folder = dynamic_work_folder / "calibrate_20260130_norm"
+    _run_scripted_cli_with_configuration(monkeypatch, work_folder, '{"a": 3}')
+
+    assert _config_file_handler(3).get_filename() in _published_layer_dependencies(
+        temp_datastore
+    )
+
+
+def test_scripted_calibrate_cli_upversioned_layer_keeps_data_file_co_versioned(
+    monkeypatch, temp_datastore, dynamic_work_folder
+):
+    """A layer saved after its dependencies still lands on the same version as its data file."""
+    _seed_configuration(temp_datastore, 1, '{"a": 0}')
+    existing_layer_folder = temp_datastore / "seeded_layer"
+    existing_layer_folder.mkdir()
+    existing_json, existing_data = write_calibration_layer_pair(
+        existing_layer_folder, "manual-norm", DATE, 1, seed=1
+    )
+    handler = CalibrationLayerPathHandler.from_filename(existing_json)
+    assert handler
+    for seeded, seeded_handler in [
+        (existing_json, handler),
+        (existing_data, handler.create_new_datafile_handler(LayerDataFormat.CSV)),
+    ]:
+        destination = seeded_handler.get_full_path(temp_datastore)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        seeded.rename(destination)
+
+    work_folder = dynamic_work_folder / "calibrate_20260130_norm"
+    _run_scripted_cli_with_configuration(monkeypatch, work_folder, '{"a": 3}')
+
+    handler.version = 2
+    published_json = handler.get_full_path(temp_datastore)
+    published_data = handler.create_new_datafile_handler(
+        LayerDataFormat.CSV
+    ).get_full_path(temp_datastore)
+    assert published_data.exists()
+    layer = CalibrationLayer.from_file(published_json, load_contents=False)
+    assert layer.metadata.data_filename == Path(published_data.name)
+    assert _config_file_handler(2).get_filename() in layer.metadata.dependencies
+
+
+def test_scripted_calibrate_cli_layer_depends_on_reused_configuration(
+    monkeypatch, temp_datastore, dynamic_work_folder
+):
+    """An identical configuration already published is the one the layer names."""
+    _seed_configuration(temp_datastore, 1, '{"a": 0}')
+    _seed_configuration(temp_datastore, 2, '{"a": 3}')
+
+    work_folder = dynamic_work_folder / "calibrate_20260130_norm"
+    _run_scripted_cli_with_configuration(monkeypatch, work_folder, '{"a": 3}')
+
+    assert not _config_file_handler(3).get_full_path(temp_datastore).exists()
+    assert _config_file_handler(2).get_filename() in _published_layer_dependencies(
+        temp_datastore
+    )
 
 
 class TestCreateOffsets:

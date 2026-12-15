@@ -524,16 +524,12 @@ class TestReconcile:
         assert hp.live_paths() == []
         assert summary.actions[SyncAction.REMOVED] == 1
 
-    def test_untracked_files_are_reported_or_removed(self, sync, hp, offline_db):
+    def test_untracked_files_are_reported_not_removed(self, sync, hp, offline_db):
         hp.seed("other/x.csv", hash="0" * 32, size=1)
 
         summary = sync.reconcile(offline_db)
         assert summary.untracked == ["other/x.csv"]
         assert "other/x.csv" in hp.live_paths()
-
-        summary = sync.reconcile(offline_db, remove_untracked=True)
-        assert hp.live_paths() == []
-        assert summary.actions[SyncAction.REMOVED] == 1
 
     def test_full_reconcile_reads_every_page_of_heliopuddle_files(
         self, sync, hp, offline_db

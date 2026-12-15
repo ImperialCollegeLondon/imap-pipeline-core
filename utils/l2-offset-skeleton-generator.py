@@ -1,3 +1,7 @@
+# /// script
+# dependencies = ["numpy", "spacepy"]
+# ///
+
 import datetime
 
 import numpy as np

@@ -9,7 +9,7 @@ from sqlalchemy.exc import ProgrammingError
 from imap_mag.config.AppSettings import AppSettings
 from imap_mag.db import Database
 from imap_mag.util import DatetimeProvider
-from prefect_server.durationUtils import parse_duration
+from imap_mag.util.duration_strings import parse_duration
 
 logger = logging.getLogger(__name__)
 

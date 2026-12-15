@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from imap_mag.config.CommandConfig import CommandConfig
 from imap_mag.util import DatetimeProvider
-from prefect_server.durationUtils import parse_duration
+from imap_mag.util.duration_strings import parse_duration
 
 
 class CleanupMode(StrEnum):

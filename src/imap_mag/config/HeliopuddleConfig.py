@@ -3,7 +3,7 @@ from datetime import timedelta
 from pydantic import AliasChoices, Field, field_validator, model_validator
 
 from imap_mag.config.CommandConfig import CommandConfig
-from prefect_server.durationUtils import to_timedelta
+from imap_mag.util.duration_strings import to_timedelta
 
 
 class HeliopuddleConfig(CommandConfig):

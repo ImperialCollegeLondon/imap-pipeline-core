@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
+from imap_db.model import File
 from imap_mag.io import DatastoreFileAction, DatastoreFileManager
 from imap_mag.io.file import (
     CalibrationLayerPathHandler,
@@ -574,3 +575,104 @@ def test_add_file_is_deprecated_wrapper_around_store_file(temp_folder_path):
     assert result_path == destination
     assert result_handler is handler
     assert overwritten is True
+
+
+def test_assign_version_sets_next_available_version_without_storing(
+    temp_folder_path,
+):
+    # Set up.
+    manager = _manager(temp_folder_path)
+    original_file = create_test_file(
+        temp_folder_path / "work" / "some_file.txt", "new content"
+    )
+    existing_file = create_test_file(
+        temp_folder_path / "hk/mag/l1/pwr/2025/05/imap_mag_l1_pwr_20250502_v001.txt",
+        "old content",
+    )
+    handler = HKDecodedPathHandler(
+        descriptor="pwr", content_date=datetime(2025, 5, 2), extension="txt"
+    )
+
+    # Exercise.
+    manager.assign_version(original_file, handler)
+
+    # Verify.
+    assert handler.version == 2
+    assert not existing_file.with_name("imap_mag_l1_pwr_20250502_v002.txt").exists()
+
+
+def test_assign_version_matches_version_assigned_by_store_file(temp_folder_path):
+    # Set up.
+    manager = _manager(temp_folder_path)
+    original_file = create_test_file(
+        temp_folder_path / "work" / "some_file.txt", "new content"
+    )
+    create_test_file(
+        temp_folder_path / "hk/mag/l1/pwr/2025/05/imap_mag_l1_pwr_20250502_v001.txt",
+        "old content",
+    )
+    handler = HKDecodedPathHandler(
+        descriptor="pwr", content_date=datetime(2025, 5, 2), extension="txt"
+    )
+    manager.assign_version(original_file, handler)
+    resolved_filename = handler.get_filename()
+
+    # Exercise.
+    result = manager.store_file(original_file, handler)
+
+    # Verify.
+    assert result.destination.name == resolved_filename
+
+
+def test_assign_version_reuses_version_of_identical_file(temp_folder_path):
+    # Set up.
+    manager = _manager(temp_folder_path)
+    original_file = create_test_file(
+        temp_folder_path / "work" / "some_file.txt", "same content"
+    )
+    create_test_file(
+        temp_folder_path / "hk/mag/l1/pwr/2025/05/imap_mag_l1_pwr_20250502_v001.txt",
+        "same content",
+    )
+    create_test_file(
+        temp_folder_path / "hk/mag/l1/pwr/2025/05/imap_mag_l1_pwr_20250502_v002.txt",
+        "other content",
+    )
+    handler = HKDecodedPathHandler(
+        descriptor="pwr", content_date=datetime(2025, 5, 2), extension="txt"
+    )
+
+    # Exercise.
+    manager.assign_version(original_file, handler)
+
+    # Verify.
+    assert handler.version == 1
+
+
+def test_delete_file_removes_file_from_datastore(temp_folder_path):
+    # Set up.
+    manager = _manager(temp_folder_path)
+    existing_file = create_test_file(
+        temp_folder_path / "hk/mag/l1/pwr/2025/05/imap_mag_l1_pwr_20250502_v001.txt",
+        "content",
+    )
+    file = File(
+        name=existing_file.name,
+        path="hk/mag/l1/pwr/2025/05/imap_mag_l1_pwr_20250502_v001.txt",
+    )
+
+    # Exercise.
+    manager.delete_file(file)
+
+    # Verify.
+    assert not existing_file.exists()
+    assert file.deletion_date is None
+
+
+def test_delete_file_does_not_error_when_file_is_missing(temp_folder_path):
+    # Set up.
+    manager = _manager(temp_folder_path)
+    file = File(name="missing.txt", path="hk/mag/l1/pwr/2025/05/missing.txt")
+
+    # Exercise and verify.
+    manager.delete_file(file)

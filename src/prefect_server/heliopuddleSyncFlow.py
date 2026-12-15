@@ -21,7 +21,6 @@ logger = logging.getLogger(__name__)
 def heliopuddle_sync_flow(
     full: bool = False,
     since: datetime | None = None,
-    remove_untracked: bool = False,
     dry_run: bool = False,
 ):
     """Bring heliopuddle in line with the IMAP files table.
@@ -33,7 +32,6 @@ def heliopuddle_sync_flow(
     Args:
         full: Compare every file instead of only recently modified ones.
         since: Sync files modified after this time instead of since the last run.
-        remove_untracked: With full, remove files that are only in heliopuddle.
         dry_run: Report what would change without changing heliopuddle.
     """
     app_settings = AppSettings.create(is_prefect=True)
@@ -49,7 +47,6 @@ def heliopuddle_sync_flow(
             Database(app_settings),
             full=full,
             since=since,
-            remove_untracked=remove_untracked,
             dry_run=dry_run,
         )
     except HeliopuddleSyncError as e:

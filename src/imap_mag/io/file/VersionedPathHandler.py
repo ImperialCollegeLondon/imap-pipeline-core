@@ -30,6 +30,13 @@ class VersionedPathHandler(SequenceablePathHandler):
             == VersionedPathHandler.VersionMode.MAX_VERSION_PLUS_ONE
         )
 
+    def should_replace_existing_version(self) -> bool:
+        # A user-supplied version replaces any existing file at that version.
+        return (
+            super().should_replace_existing_version()
+            or self.versioning_mode == VersionedPathHandler.VersionMode.USER_OVERRIDE
+        )
+
     def get_sequence(self) -> int:
         return self.version
 

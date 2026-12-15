@@ -25,12 +25,6 @@ def sync(
         datetime | None,
         typer.Option(help="Sync files modified after this time (UTC)."),
     ] = None,
-    remove_untracked: Annotated[
-        bool,
-        typer.Option(
-            help="With --full, also remove files that are in heliopuddle but not in the database.",
-        ),
-    ] = False,
     dry_run: Annotated[
         bool,
         typer.Option(help="Report what would change without changing heliopuddle."),
@@ -53,7 +47,6 @@ def sync(
         Database(app_settings),
         full=full,
         since=since,
-        remove_untracked=remove_untracked,
         dry_run=dry_run,
     )
     prefix = "[DRY RUN] " if dry_run else ""
