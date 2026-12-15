@@ -1,4 +1,5 @@
 import logging
+import os
 import tempfile
 from collections.abc import Generator
 from pathlib import Path
@@ -23,6 +24,11 @@ logging.getLogger("asyncio").setLevel(logging.INFO)
 logging.getLogger("testcontainers").setLevel(logging.WARNING)
 logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
+
+# The default config enables heliopuddle, which needs a server and credentials.
+# Only the dedicated heliopuddle tests turn it on (via Environment); set before
+# any test module builds an AppSettings.
+os.environ["MAG_HELIOPUDDLE_ENABLED"] = "false"
 
 pytest_plugins = (
     "tests.util.database",
