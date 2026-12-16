@@ -1866,14 +1866,14 @@ hyperframe = ">=6.1,<7"
 
 [[package]]
 name = "heliopuddle"
-version = "0.3.0"
+version = "0.3.1"
 description = "A multi-location datastore manager built on Prefect"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "heliopuddle-0.3.0-py3-none-any.whl", hash = "sha256:0565732a964256c3dabf45b44417c022b147e7539d849069311f3e195ca32430"},
-    {file = "heliopuddle-0.3.0.tar.gz", hash = "sha256:9fa0ef2d2a98ebd83b2ab898a65728632a2acb1129414426a0f1e3df184366e7"},
+    {file = "heliopuddle-0.3.1-py3-none-any.whl", hash = "sha256:7236c72d35d69ad28fdeccbd0b1f22e8bd827824fc785c82d3423525bf0741a5"},
+    {file = "heliopuddle-0.3.1.tar.gz", hash = "sha256:45b873f7da7c516e9e96d5720d433a8c6c5c39787146c78104c12b013eae9ea6"},
 ]
 
 [package.dependencies]
@@ -6044,4 +6044,4 @@ viz = ["cartopy (>=0.23)", "matplotlib (>=3.8)", "nc-time-axis", "seaborn"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.13"
-content-hash = "2b35b7ebcb8f1755e1329493df5a7741da0238af9a6cc06ccddde1aa0293030b"
+content-hash = "06fd1535fcf063409b1a46705ba6da4b56b0f46aa95e09b2cff0130f8f5c41d5"

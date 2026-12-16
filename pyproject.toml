@@ -44,7 +44,7 @@ dependencies = [
     "pyarrow (>=26.0.1,<27.0.0)",
     "certifi>=2026.11.20",
     # Client only (no server dependencies); used when heliopuddle.enabled is set.
-    "heliopuddle>=0.3.0",
+    "heliopuddle>=0.3.1",
 ]
 
 
