@@ -3626,14 +3626,14 @@ sqlalchemy = ["prefect-sqlalchemy (>=0.5.0)"]
 
 [[package]]
 name = "prefect-docker"
-version = "0.8.0"
+version = "0.8.1"
 description = "Prefect integrations for interacting with Docker."
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "prefect_docker-0.8.0-py3-none-any.whl", hash = "sha256:69c3ddd4d0f3277d91dfb13be0385f696be6cf0c845f0b9379a43190dcf3c5ba"},
-    {file = "prefect_docker-0.8.0.tar.gz", hash = "sha256:1001e2289dda64827ba7e756b1dfce03ff471c4ce2cdb3b9db08f562a9fcdfde"},
+    {file = "prefect_docker-0.8.1-py3-none-any.whl", hash = "sha256:662de88cb7e142a37a94c1d50f6c39af453e8f824724dade8cf73d9840dd02a7"},
+    {file = "prefect_docker-0.8.1.tar.gz", hash = "sha256:cf96a5914142a5743209e6b86b74dc6f523f722e15a2ffa12f0cfe2ff654db28"},
 ]
 
 [package.dependencies]
@@ -6014,4 +6014,4 @@ viz = ["cartopy (>=0.23)", "matplotlib (>=3.8)", "nc-time-axis", "seaborn"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.13"
-content-hash = "b153cf785cd27754a260a8c70a041df74c6b22e51b6d2ce0779809b0574ad5e3"
+content-hash = "10b894624c76cb7177d02d5911c94760fe77e9705000476ec41120b17c1acbb0"
