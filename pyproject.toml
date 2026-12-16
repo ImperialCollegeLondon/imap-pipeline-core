@@ -66,7 +66,7 @@ dev = [
     "docker>=7.1.0",
     "testcontainers>=4.15.0",
     "wiremock>=2.7.0",
-    "pytest-xdist>=3.8.0",
+    "pytest-xdist>=3.9.0",
     "diffimg>=0.3.0",
     "openpyxl>=3.1.5",
 ]
