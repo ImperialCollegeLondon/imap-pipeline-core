@@ -1,4 +1,5 @@
 import logging
+import os
 import tempfile
 from collections.abc import Generator
 from pathlib import Path
@@ -23,6 +24,11 @@ logging.getLogger("asyncio").setLevel(logging.INFO)
 logging.getLogger("testcontainers").setLevel(logging.WARNING)
 logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
+
+# The default config enables heliopuddle, which needs a server and credentials.
+# Only the dedicated heliopuddle tests turn it on (via Environment); set before
+# any test module builds an AppSettings.
+os.environ["MAG_HELIOPUDDLE_ENABLED"] = "false"
 
 pytest_plugins = (
     "tests.util.database",
@@ -56,6 +62,24 @@ def wiremock_manager():
 def override_version_major():
     with Environment(MAG_VERSION_MAJOR="1"):
         yield
+
+
+@pytest.fixture(autouse=True)
+def no_imap_database_block(request, monkeypatch):
+    """Tests never read the imap-database block from a real Prefect server.
+
+    AppSettings.create(is_prefect=True) looks that block up, and outside a test
+    harness Prefect would use whatever PREFECT_API_URL the machine has (possibly
+    a real environment). Here the block does not exist, unless a test is marked
+    imap_database_block to read it from its own Prefect test server.
+    """
+    if request.node.get_closest_marker("imap_database_block"):
+        return
+
+    def no_block(*_args, **_kwargs):
+        raise ValueError("no imap-database block in tests")
+
+    monkeypatch.setattr("imap_mag.db.utils.SqlAlchemyConnector.load", no_block)
 
 
 @pytest.fixture(autouse=False)

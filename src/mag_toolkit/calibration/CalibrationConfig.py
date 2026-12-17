@@ -7,13 +7,13 @@ import yaml
 from pydantic import BaseModel, Field, field_validator
 
 from imap_mag.util.constants import CONSTANTS
+from imap_mag.util.duration_strings import parse_duration
 from mag_toolkit.calibration.CalibrationDefinitions import (
     CalibrationMethod,
     ConfigureMidpoint,
     CreateOffsets,
     DatastoreAccessMode,
 )
-from prefect_server.durationUtils import parse_duration
 
 if TYPE_CHECKING:
     # Type-only import: imap_mag.config imports this module, so a runtime

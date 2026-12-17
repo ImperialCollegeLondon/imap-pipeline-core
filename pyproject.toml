@@ -1,7 +1,7 @@
 [project]
 requires-python = ">=3.11,<3.13" # blocked by imap_processing https://github.com/IMAP-Science-Operations-Center/imap_processing/blob/dev/pyproject.toml#L17
 name = "imap-mag"
-version = "7.2.0"
+version = "7.3.0"
 description = "Process IMAP data"
 authors = [
   {name = "alastairtree"},
@@ -33,7 +33,7 @@ dependencies = [
     "prefect-docker>=0.8.1",
     "pydantic-settings>=2.16.4",
     "ccsdspy>=2.1.0",
-    "crump>=0.7.1,<0.8.0",
+    "crump>=0.10.1",
     "prefect-managedfiletransfer>=0.7.2",
     "ialirt-data-access>=0.6.0",
     "apprise>=1.13.1",
@@ -43,6 +43,8 @@ dependencies = [
     "prefect-github (>=0.4.3,<0.4.4)",
     "pyarrow (>=26.0.1,<27.0.0)",
     "certifi>=2026.11.20",
+    # Client only (no server dependencies); used when heliopuddle.enabled is set.
+    "heliopuddle>=0.3.1",
 ]
 
 
@@ -81,6 +83,9 @@ pythonpath = [
   ".", "src"
 ]
 minversion = "8.0"
+markers = [
+    "imap_database_block: reads the imap-database block from the test's own Prefect server",
+]
 testpaths = [
     "tests/*.py",
     "tests/**/*.py",
@@ -92,7 +97,9 @@ env = [
     # adds significant per-flow-run overhead. Logs are still captured via Python
     # logging (e.g. the capture_cli_logs fixture), so log assertions keep working.
     "PREFECT_LOGGING_TO_API_ENABLED=false",
-    "MPLBACKEND=Agg"
+    "MPLBACKEND=Agg",
+    # No database unless a test asks for one (the config's default is a SQLite file).
+    "SQLALCHEMY_URL=",
 ]
 
 [build-system]

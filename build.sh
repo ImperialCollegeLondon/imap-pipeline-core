@@ -21,6 +21,8 @@ fi
 poetry run ruff check --fix
 
 # Check the CLI actually runs as a basic CLI app
+# (heliopuddle is enabled in the default config but needs credentials, so turn it off here)
+export MAG_HELIOPUDDLE_ENABLED=false
 if poetry run imap-mag hello world | grep -q 'Hello world'; then
   echo "BUILD PASSED"
 else

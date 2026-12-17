@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from imap_mag.config.CommandConfig import CommandConfig
 from imap_mag.util import DatetimeProvider
-from prefect_server.durationUtils import parse_duration
+from imap_mag.util.duration_strings import parse_duration
 
 
 class CleanupMode(StrEnum):
@@ -40,7 +40,8 @@ class CleanupTask(BaseModel):
     )
     archive_folder: Path | None = Field(
         default=None,
-        description="Folder to archive files to. Required when cleanup_mode is 'archive'. "
+        description="Folder to archive files to, inside the data store (absolute, or "
+        "relative to the data store root). Required when cleanup_mode is 'archive'. "
         "The folder structure relative to datastore root will be preserved.",
     )
 

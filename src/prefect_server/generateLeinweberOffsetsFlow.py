@@ -23,6 +23,7 @@ from imap_mag.io import FileFinder
 from imap_mag.io.file.HKDecodedPathHandler import HKDecodedPathHandler
 from imap_mag.io.file.LeinweberOffsetsPathHandler import LeinweberOffsetsPathHandler
 from imap_mag.util import DatetimeProvider, MAGSensor, ScienceMode, Subsystem
+from imap_mag.util.duration_strings import parse_duration
 from mag_toolkit.calibration import Sensor
 from prefect_server.calibrationFlowCommon import (
     APP_SETTINGS_DEFAULT_INSTANCE,
@@ -33,7 +34,6 @@ from prefect_server.calibrationFlowCommon import (
     _resolve_matlab_repo_path,
 )
 from prefect_server.constants import PREFECT_CONSTANTS
-from prefect_server.durationUtils import parse_duration
 
 logger = logging.getLogger(__name__)
 
@@ -498,7 +498,7 @@ def generate_leinweber_offsets_flow(
     a rolling backfill window ending yesterday, ``LeinweberByDateRunParameters``
     processes an explicit day or date range.
     """
-    app_settings = AppSettings()  # type: ignore
+    app_settings = AppSettings.create(is_prefect=True)
 
     duration_hours = _resolve_duration_hours(calibration_configuration.duration)
     logger.info(f"Window Duration: {duration_hours}h")
@@ -553,7 +553,7 @@ def generate_leinweber_offsets_flow(
         f"fail_on_missing_offsets={fail_on_missing_offsets})."
     )
 
-    database = Database() if Database.get_environment_url() else None
+    database = Database(app_settings) if app_settings.db_url else None
     if database is None:
         logger.warning(
             "No database configured - input files will be checked for presence "
